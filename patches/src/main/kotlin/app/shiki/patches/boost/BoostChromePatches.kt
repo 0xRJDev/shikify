@@ -1532,6 +1532,45 @@ val shikifySearchPatch = bytecodePatch(
 }
 
 @Suppress("unused")
+val shikifySlidingTabsPatch = bytecodePatch(
+    name = "Sliding tabs",
+    description = "Bottom bar tabs slide sideways while the bar stays put. Drag along the bar with a glass lens to switch.",
+) {
+    compatibleWith(boostCompatibility)
+    category(ShikifyCategory.NAVIGATION)
+    dependsOn(boostChromeExtensionPatch)
+    execute {
+        // xj0 is DrawerActivity, verified in the original 1.14.4 APK: u1(I) leaves for a bottom bar
+        // tab with a fade, P1() opens Subscriptions, and V1(I) sets up the bar.
+        val tabs="Lapp/morphe/extension/boost/BottomTabs;"
+        fun calls(method: com.android.tools.smali.dexlib2.iface.Method, name: String, size: Int) =
+            method.implementation!!.instructions.withIndex().filter { (_, instruction) ->
+                instruction.methodReference()?.let { it.definingClass == "Landroid/app/Activity;" && it.name == name } == true
+            }.map { (index, instruction) -> index to (instruction as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction) }
+                .onEach { (_, call) -> check(call.registerCount == size) { "Unexpected $name call shape" } }
+        val leave=Fingerprint(definingClass="Lxj0;",name="u1",returnType="Z",parameters=listOf("I"),isStatic=false).method
+        if(!leave.hasHook(tabs,"select")){
+            val fades=calls(leave,"overridePendingTransition",3);val finishes=calls(leave,"finish",1)
+            check(fades.size==4 && finishes.size==5) { "Unexpected tab switch: ${fades.size} fades, ${finishes.size} finishes" }
+            for((index,call) in fades)leave.replaceInstruction(index,
+                "invoke-static {v${call.registerC}, v${call.registerD}, v${call.registerE}}, $tabs->transition(Landroid/app/Activity;II)V")
+            for((index,call) in finishes)leave.replaceInstruction(index,
+                "invoke-static {v${call.registerC}}, $tabs->finish(Landroid/app/Activity;)V")
+            leave.addInstruction(0,"invoke-static/range {p0 .. p1}, $tabs->select(Landroid/app/Activity;I)V")
+        }
+        val subscriptions=Fingerprint(definingClass="Lxj0;",name="P1",returnType="V",parameters=emptyList(),isStatic=false).method
+        if(!subscriptions.hasHook(tabs,"transition")){
+            val (index,call)=calls(subscriptions,"overridePendingTransition",3).single()
+            subscriptions.replaceInstruction(index,
+                "invoke-static {v${call.registerC}, v${call.registerD}, v${call.registerE}}, $tabs->transition(Landroid/app/Activity;II)V")
+        }
+        val bar=Fingerprint(definingClass="Lxj0;",name="V1",returnType="V",parameters=listOf("I"),isStatic=false).method
+        if(!bar.hasHook(tabs,"onBarReady"))bar.addInstruction(0,"invoke-static/range {p0 .. p0}, $tabs->onBarReady(Landroid/app/Activity;)V")
+        enableFeature("tabs")
+    }
+}
+
+@Suppress("unused")
 val shikifyTransitionsPatch = resourcePatch(
     name = "Sliding screen transitions",
     description = "New screens slide over the one below, which drifts back slightly.",

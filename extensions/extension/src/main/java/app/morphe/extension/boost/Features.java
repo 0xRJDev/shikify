@@ -12,4 +12,5 @@ public final class Features {
     public static boolean dialogs() { return false; }
     public static boolean flairs() { return false; }
     public static boolean search() { return false; }
+    public static boolean tabs() { return false; }
 }

@@ -1,3 +1,9 @@
+# Unreleased
+
+Boost for Reddit:
+- New Sliding tabs patch: switching tabs from the bottom bar slides the page sideways while the bar stays put. Press and drag along the bar to move a glass lens over the tabs: each tab opens as the lens passes over it, and you can keep dragging until you let go. The slide and the dragging each have their own switch in Shikify Settings → Glass & appearance.
+- The single comment thread card has proper All comments and Full context buttons. They show when they are loading, and Full context is hidden on replies to the post, where there is nothing above to show.
+
 # Version 1.1.5-dev.1
 
 X (beta):
