@@ -66,6 +66,7 @@ fun main(args: Array<String>) = runBlocking {
         "Remove startup request queue",
         "Show post in comments header",
         "Sliding screen transitions",
+        "Sliding tabs",
         "Smaller first page",
         "Swipe comment actions",
         "Swipe post actions",
@@ -73,10 +74,10 @@ fun main(args: Array<String>) = runBlocking {
         "Material search",
         "Use system font"
     )
-    check(patches.size == 25 && patches.map { it.name }.toSet() == expectedNames) {
-        "Expected 25 unprefixed public patches, got ${patches.map { it.name }}"
+    check(patches.size == 26 && patches.map { it.name }.toSet() == expectedNames) {
+        "Expected 26 unprefixed public patches, got ${patches.map { it.name }}"
     }
-    check(patches.groupingBy { it.category }.eachCount()==mapOf("Appearance" to 9,"Comments" to 5,"Media" to 3,"Navigation" to 2,"Performance" to 6)) {
+    check(patches.groupingBy { it.category }.eachCount()==mapOf("Appearance" to 9,"Comments" to 5,"Media" to 3,"Navigation" to 3,"Performance" to 6)) {
         "Unexpected patch categories: ${patches.groupingBy { it.category }.eachCount()}"
     }
     for (patch in patches) {
@@ -91,6 +92,7 @@ fun main(args: Array<String>) = runBlocking {
     val fragment = "Lcom/rubenmayayo/reddit/ui/comments/CommentsFragment;"
     val model = "Lcom/rubenmayayo/reddit/models/reddit/SubmissionModel;"
     field("Lcom/rubenmayayo/reddit/ui/submissions/subreddit/SubredditActivity;", "J0", "Z")
+    field("Lxj0;", "J", "I")
     field(fragment, "c", model)
     field(fragment, "A", "Ljava/util/ArrayList;")
     field(fragment, "C", "Lcom/rubenmayayo/reddit/ui/customviews/ScrollingLinearLayoutManager;")
@@ -279,6 +281,7 @@ fun main(args: Array<String>) = runBlocking {
     var tokenHooks = 0
     var taskHooks = 0
     var searchHooks = 0
+    var tabHooks = 0
     var circularDialogHooks = 0
     var pageLoadingHooks = 0
     for (type in patched.values) for (method in type.methods) {
@@ -314,6 +317,25 @@ fun main(args: Array<String>) = runBlocking {
                 check(instruction.opcode==Opcode.INVOKE_STATIC || instruction.opcode==Opcode.INVOKE_STATIC_RANGE)
                 if(target.name=="make") check(instructions[index+1].opcode==Opcode.MOVE_RESULT_OBJECT)
                 noticeHooks++
+                continue
+            }
+            if(target.definingClass=="${EXT}BottomTabs;") {
+                check(type.type=="Lxj0;") { "Tab hook outside DrawerActivity: ${method.key()}" }
+                val receiver=method.implementation!!.registerCount-1-method.parameterTypes.size
+                when(target.name){
+                    "select" -> {val call=instruction as RegisterRangeInstruction
+                        check(method.name=="u1" && index==0 && call.startRegister==receiver && call.registerCount==2)}
+                    "onBarReady" -> {val call=instruction as RegisterRangeInstruction
+                        check(method.name=="V1" && index==0 && call.startRegister==receiver && call.registerCount==1)}
+                    "transition" -> {val call=instruction as FiveRegisterInstruction
+                        check(method.name in setOf("u1","P1") && call.registerCount==3 && call.registerC==receiver)}
+                    "finish" -> {val call=instruction as FiveRegisterInstruction
+                        check(method.name=="u1" && call.registerCount==1 && call.registerC==receiver)}
+                    else -> error("Unknown tab hook ${target.name}")
+                }
+                val before=original[type.type]!!.methods.single { it.key()==method.key() }
+                check(before.implementation!!.registerCount==method.implementation!!.registerCount)
+                tabHooks++
                 continue
             }
             if(target.definingClass=="${EXT}SearchTweaks;") {
@@ -539,6 +561,7 @@ fun main(args: Array<String>) = runBlocking {
     check(tokenHooks == 1) { "Expected one token lock, got $tokenHooks" }
     println("TASKS: $taskHooks AsyncTask starts routed")
     check(searchHooks == 2) { "Expected two search hooks, got $searchHooks" }
+    check(tabHooks == 12) { "Expected twelve tab hooks, got $tabHooks" }
     println("REDIRECTS: $noticeHooks Toast calls, $tagHooks label colours, $dialogHooks dialog hook")
     // All non-framework method references in the runtime extension must exist in Boost or the extension.
     fun resolves(ref: MethodReference, name: String = ref.definingClass, visited: MutableSet<String> = mutableSetOf()): Boolean {
@@ -554,6 +577,6 @@ fun main(args: Array<String>) = runBlocking {
                 check(resolves(ref)) { "Unresolved runtime method: $ref" }
         }
     }
-    println("PASS: all 25 patches applied, 41 register-safe hooks, runtime references resolved")
+    println("PASS: all 26 patches applied, 41 register-safe hooks, runtime references resolved")
     println("APK: ${output.absolutePath} (unsigned; Android UI testing still required)")
 }

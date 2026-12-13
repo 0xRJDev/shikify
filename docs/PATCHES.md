@@ -1,6 +1,6 @@
 # Patches
 
-All 25 patches target Boost for Reddit 1.14.4 (`com.rubenmayayo.reddit`). Pick any combination in Morphe Manager, where they appear under these headers.
+All 26 patches target Boost for Reddit 1.14.4 (`com.rubenmayayo.reddit`). Pick any combination in Morphe Manager, where they appear under these headers.
 
 ## Appearance
 
@@ -31,6 +31,7 @@ All 25 patches target Boost for Reddit 1.14.4 (`com.rubenmayayo.reddit`). Pick a
 ## Navigation
 
 - Swipe post actions
+- Sliding tabs: bottom bar tabs slide sideways, and a glass lens follows your finger along the bar
 - Predictive back navigation
 
 ## Performance

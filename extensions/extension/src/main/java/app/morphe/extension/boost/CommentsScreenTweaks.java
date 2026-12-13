@@ -41,6 +41,7 @@ public final class CommentsScreenTweaks {
         Object value=CommentsChromeTweaks.field(holder,"a");if(!(value instanceof View))return;
         View view=(View)value;Row row=ROWS.get(view);if(row==null)return;
         moreReplies(view,row.model());
+        singleThread(view,holder);
         for(Controller controller:SCREENS.values()) {
             if(controller.sync() && controller.shape(view,row))return;
         }
@@ -58,6 +59,130 @@ public final class CommentsScreenTweaks {
         }
         if(label.getParent() instanceof View)((View)label.getParent()).setBackground(null);
         View divider=find(row,"top_line");if(divider!=null)divider.setVisibility(View.GONE);
+    }
+    private static final int THREAD_TAG=0x7f5f0012;
+    /**
+     * The single-thread banner: a card with two buttons instead of two lines of link text. Both
+     * reload the comments, so they show that they are loading until the list changes.
+     */
+    private static void singleThread(View row,Object holder){
+        View whole=find(row,"item_comment_loadmore_full_thread");
+        if(!(whole instanceof TextView) || !(row instanceof LinearLayout))return;
+        View context=find(row,"item_comment_loadmore_full_context");
+        android.content.Context ui=row.getContext();
+        LinearLayout card=(LinearLayout)row;
+        if(card.getTag(THREAD_TAG)==null){
+            card.setTag(THREAD_TAG,Boolean.TRUE);
+            int pad=dp(row,16);
+            WeakReference<Object> owner=new WeakReference<>(holder);
+            // Comments can arrive after the card is shown, so whether there is context is checked as it draws.
+            card.getViewTreeObserver().addOnPreDrawListener(()->{
+                View button=find(card,"item_comment_loadmore_full_context");
+                Object current=owner.get();
+                if(button!=null && current!=null && card.isAttachedToWindow()){
+                    int wanted=topLevel(current) ? View.GONE:View.VISIBLE;
+                    if(button.getVisibility()!=wanted){button.setVisibility(wanted);return false;}
+                }
+                return true;
+            });
+            android.graphics.drawable.GradientDrawable surface=new android.graphics.drawable.GradientDrawable();
+            surface.setColor(MaterialYouTweaks.color(ui,"colorSurfaceContainer",android.R.attr.colorBackground));
+            surface.setCornerRadius(dp(row,24));
+            card.setBackground(surface);
+            card.setPadding(pad,pad,pad,pad);
+            if(card.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){
+                ViewGroup.MarginLayoutParams margins=(ViewGroup.MarginLayoutParams)card.getLayoutParams();
+                margins.bottomMargin=dp(row,8);card.setLayoutParams(margins);
+            }
+            for(int i=0;i<card.getChildCount();i++){
+                View child=card.getChildAt(i);
+                if(child instanceof TextView && child!=whole && child!=context){
+                    TextView title=(TextView)child;
+                    title.setPadding(0,0,0,0);
+                    title.setText("Single comment thread");
+                    title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,13);
+                    title.setTextColor(MaterialYouTweaks.color(ui,"colorOnSurfaceVariant",android.R.attr.textColorSecondary));
+                }else if(!(child instanceof TextView))child.setVisibility(View.GONE);
+            }
+            LinearLayout buttons=new LinearLayout(ui);
+            buttons.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT);
+            place.topMargin=dp(row,10);
+            card.addView(buttons,place);
+            pill((TextView)whole,buttons,true);
+            if(context instanceof TextView)pill((TextView)context,buttons,false);
+            // Only the button reloads now, not a tap anywhere on the card.
+            row.setClickable(false);
+            whole.setOnClickListener(button->{((TextView)whole).setText("Loading…");loading(row);row.callOnClick();});
+        }
+        ((TextView)whole).setText("All comments");whole.setEnabled(true);whole.setAlpha(1);
+        if(context instanceof TextView){
+            ((TextView)context).setText("Full context");context.setEnabled(true);context.setAlpha(1);
+            // A reply to the post itself has nothing above it, so there is no context to show.
+            context.setVisibility(topLevel(holder) ? View.GONE:View.VISIBLE);
+            View.OnClickListener original=listener(context);
+            if(original!=null && !(original instanceof Loading))context.setOnClickListener(new Loading(row,original));
+        }
+    }
+    private static void pill(TextView text,LinearLayout into,boolean primary){
+        android.content.Context ui=text.getContext();
+        if(text.getParent() instanceof ViewGroup)((ViewGroup)text.getParent()).removeView(text);
+        // A tonal button and an outlined one, the usual Material pairing for a main and a second choice.
+        int ink=primary ? MaterialYouTweaks.color(ui,"colorOnSecondaryContainer",android.R.attr.textColorPrimary)
+            :MaterialYouTweaks.color(ui,"colorPrimary",android.R.attr.colorAccent);
+        android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable();
+        shape.setCornerRadius(dp(text,18));
+        if(primary)shape.setColor(MaterialYouTweaks.color(ui,"colorSecondaryContainer",android.R.attr.colorBackground));
+        else{shape.setColor(0);shape.setStroke(dp(text,1),MaterialYouTweaks.color(ui,"colorOutlineVariant",android.R.attr.textColorSecondary));}
+        text.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf((ink&0x00ffffff)|0x33000000),shape,null));
+        text.setTextColor(ink);
+        text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,13);
+        if(android.os.Build.VERSION.SDK_INT>=28)text.setTypeface(android.graphics.Typeface.create(text.getTypeface(),500,false));
+        text.setGravity(android.view.Gravity.CENTER);
+        text.setMinHeight(0);text.setMinimumHeight(0);text.setIncludeFontPadding(false);
+        text.setPadding(dp(text,16),0,dp(text,16),0);
+        LinearLayout.LayoutParams place=new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,dp(text,36));
+        if(into.getChildCount()>0)place.setMarginStart(dp(text,8));
+        into.addView(text,place);
+    }
+    private static void loading(View row){
+        View whole=find(row,"item_comment_loadmore_full_thread"),context=find(row,"item_comment_loadmore_full_context");
+        for(View button:new View[]{whole,context})if(button!=null){button.setEnabled(false);button.setAlpha(.6f);}
+        Haptics.tick(row);
+        // If the reload brings nothing new the list is not redrawn, so the buttons come back on their own.
+        row.postDelayed(()->{
+            if(whole instanceof TextView && !whole.isEnabled()){((TextView)whole).setText("All comments");whole.setEnabled(true);whole.setAlpha(1);}
+            if(context instanceof TextView && !context.isEnabled()){((TextView)context).setText("Full context");context.setEnabled(true);context.setAlpha(1);}
+        },8000);
+    }
+    private static final class Loading implements View.OnClickListener {
+        final WeakReference<View> row;final View.OnClickListener original;
+        Loading(View row,View.OnClickListener original){this.row=new WeakReference<>(row);this.original=original;}
+        @Override public void onClick(View button){
+            View card=row.get();if(card!=null)loading(card);
+            if(button instanceof TextView)((TextView)button).setText("Loading…");
+            original.onClick(button);
+        }
+    }
+    private static View.OnClickListener listener(View view){
+        try{
+            java.lang.reflect.Field info=View.class.getDeclaredField("mListenerInfo");info.setAccessible(true);
+            Object listeners=info.get(view);if(listeners==null)return null;
+            java.lang.reflect.Field click=listeners.getClass().getDeclaredField("mOnClickListener");click.setAccessible(true);
+            return (View.OnClickListener)click.get(listeners);
+        }catch(ReflectiveOperationException | RuntimeException | LinkageError error){return null;}
+    }
+    /** The first comment below the banner replies to the post, not to another comment. */
+    private static boolean topLevel(Object holder){
+        Object fragment=CommentsChromeTweaks.field(holder,"O");
+        Object data=fragment==null ? null:CommentsChromeTweaks.field(fragment,"A");
+        if(!(data instanceof List))return false;
+        for(Object model:(List<?>)data){
+            if(depth(model)<0)continue;
+            Object parent=CommentsChromeTweaks.field(model,"Y");
+            return parent instanceof String && ((String)parent).startsWith("t3_");
+        }
+        return false;
     }
     public static void attach(Object fragment){
         Object value=CommentsChromeTweaks.field(fragment,"mRecyclerView");if(!(value instanceof ViewGroup))return;

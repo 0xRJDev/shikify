@@ -597,6 +597,33 @@
       "options": []
     },
     {
+      "name": "Sliding tabs",
+      "description": "Bottom bar tabs slide sideways while the bar stays put. Drag along the bar with a glass lens to switch.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.rubenmayayo.reddit",
+          "name": "Boost for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.14.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Smaller first page",
       "description": "Ask for 25 posts on the first page of a feed. Later pages keep their size.",
       "default": true,

@@ -40,7 +40,7 @@ No app APKs, account credentials or OAuth client IDs are included. Keep any patc
 
 <h3 align="center">⭐ Boost for Reddit ⭐</h3>
 
-<p align="center"><sub><code>com.rubenmayayo.reddit</code> • Version 1.14.4 • <a href="docs/PATCHES.md">25 patches</a></sub></p>
+<p align="center"><sub><code>com.rubenmayayo.reddit</code> • Version 1.14.4 • <a href="docs/PATCHES.md">26 patches</a></sub></p>
 
 <p align="center"><img src=".github/assets/features.png" alt="Boost for Reddit features: Material You throughout. Material search. Comments. Gestures. Media. Glass. System font. Faster loading." width="100%"></p>
 
@@ -58,7 +58,7 @@ No app APKs, account credentials or OAuth client IDs are included. Keep any patc
 
 </details>
 
-**More Boost pages:** [All 25 patches](docs/PATCHES.md) • [Settings](docs/SETTINGS.md) • [Changelog](changelog.md)
+**More Boost pages:** [All 26 patches](docs/PATCHES.md) • [Settings](docs/SETTINGS.md) • [Changelog](changelog.md)
 
 <h3 align="center">🧪 X (beta) 🧪</h3>
 
