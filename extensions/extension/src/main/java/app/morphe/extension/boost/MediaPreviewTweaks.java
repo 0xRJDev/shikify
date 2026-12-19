@@ -25,12 +25,12 @@ public final class MediaPreviewTweaks {
     /** True while a hold-to-preview is open; other gestures must leave its touch stream alone. */
     static boolean peeking() { Controller active = peeking.get(); return active != null && active.holding; }
     public static void bindComment(Object holder) {
-        attach(holder, "mediaPreviewIv", "b0", CommentsChromeTweaks.inlineMediaEnabled());
+        attach(holder, "mediaPreviewIv", CommentsChromeTweaks.COMMENT_MODEL, CommentsChromeTweaks.inlineMediaEnabled());
     }
     public static void bindPost(Object holder) {
         if (!CommentsChromeTweaks.mediaPeekEnabled()) return;
-        attach(holder, "previewImageview", "h0", false);
-        attach(holder, "thumbnailIv", "h0", false);
+        attach(holder, "previewImageview", CommentsChromeTweaks.POST_MODEL, false);
+        attach(holder, "thumbnailIv", CommentsChromeTweaks.POST_MODEL, false);
     }
     private static void attach(Object holder, String field, String modelField, boolean inline) {
         if (!inline && !CommentsChromeTweaks.mediaPeekEnabled()) return;

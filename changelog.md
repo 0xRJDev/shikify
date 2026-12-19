@@ -1,3 +1,9 @@
+# Unreleased
+
+Boost for Reddit:
+- Fixed swipe actions on posts and comments doing nothing on Boost 1.14.5.
+- Fixed holding a post or comment image to preview it on Boost 1.14.5.
+
 # Version 1.1.5-dev.3
 
 Boost for Reddit:

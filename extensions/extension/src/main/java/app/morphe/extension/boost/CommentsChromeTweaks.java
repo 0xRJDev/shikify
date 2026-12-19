@@ -261,6 +261,11 @@ public final class CommentsChromeTweaks {
             return fields.get(name);
         }
     }
+    /**
+     * Boost's SubmissionViewHolder and CommentViewHolder fields holding the bound post and comment
+     * model. Every lookup uses these, so a Boost update renames them in one place.
+     */
+    static final String POST_MODEL="i0",COMMENT_MODEL="c0";
     static Object field(Object target,String name) {
         Field cached=accessor(target,name);
         if(cached!=null)try{return cached.get(target);}catch(ReflectiveOperationException | SecurityException ignored) { }

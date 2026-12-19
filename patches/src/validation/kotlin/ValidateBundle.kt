@@ -167,6 +167,40 @@ fun main(args: Array<String>) = runBlocking {
     // Material search builds Boost's search rows (SearchOptionModel) by name.
     nativeMethod("Lbn2;","<init>",listOf("I","Ljava/lang/String;"))
     field("Lbn2;","b","Ljava/lang/String;");field("Lbn2;","c","Lcom/rubenmayayo/reddit/models/reddit/SubscriptionViewModel;")
+    // Every other obfuscated name the runtime code reads by reflection. A rename makes these fail
+    // here, because the runtime code ignores a missing field and quietly skips the feature.
+    val comment = "Lcom/rubenmayayo/reddit/models/reddit/CommentModel;"
+    val subscriptionModel = "Lcom/rubenmayayo/reddit/models/reddit/SubscriptionViewModel;"
+    field(fragment, "b", "Lxw;"); field("Lxw;", "c", "Lnet/dean/jraw/models/CommentSort;")
+    field(fragment, "y", "Ljava/lang/String;"); field(fragment, "z", "Ljava/lang/String;"); field(fragment, "Q", "Ljava/lang/String;")
+    field(fragment, "w0", "Lcom/rubenmayayo/reddit/models/reddit/ContributionModel;")
+    field(comment, "Z", "Ljava/lang/String;")
+    nativeMethod(model, "p", emptyList(), "Ljava/lang/String;"); nativeMethod(comment, "s", emptyList(), "Ljava/lang/String;")
+    field(subscriptionModel, "a", "Ljava/lang/String;"); field(subscriptionModel, "b", "Z"); field(subscriptionModel, "C", "Ljava/lang/String;")
+    for (name in listOf("a", "c", "o")) nativeMethod(subscriptionModel, name, emptyList(), subscriptionModel)
+    field("Lcom/rubenmayayo/reddit/ui/activities/GalleryActivity;", "A", "Ljava/util/ArrayList;")
+    field("Lcom/rubenmayayo/reddit/ui/submissions/subreddit/SubmissionsActivity;", "R", subscriptionModel)
+    field("Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;", "Q", "I")
+    field("Lcom/google/android/material/appbar/AppBarLayout;", "C", "Ljava/util/ArrayList;")
+    field("Landroidx/recyclerview/widget/RecyclerView;", "K", "Ljava/util/ArrayList;")
+    field("Lcom/google/android/material/search/SearchBar\$ScrollingViewBehavior;", "B", "Z")
+    field("Lcom/rubenmayayo/reddit/ui/customviews/menu/MenuView;", "c", "Lcom/rubenmayayo/reddit/ui/customviews/menu/MenuView\$a;")
+    field("Lcom/rubenmayayo/reddit/ui/search/SearchAbstractActivity;", "a", "Ljava/util/ArrayList;")
+    field("Lcom/rubenmayayo/reddit/ui/search/SearchAbstractActivity;", "b", "Lcom/rubenmayayo/reddit/ui/search/SearchAbstractActivity\$e;")
+    nativeMethod("Lcom/rubenmayayo/reddit/ui/search/SearchGenericActivity;", "y1", emptyList())
+    nativeMethod("Lnd2;", "K", emptyList(), "Ljava/util/ArrayList;")
+    nativeMethod("Lcom/rubenmayayo/reddit/ui/compose/FormatActivity;", "a1", emptyList(), "Z")
+    field("Lcom/rubenmayayo/reddit/ui/search/MultiPickSubredditActivity;", "I", "Ljw1;"); field("Ljw1;", "b", "Ljava/util/ArrayList;")
+    // Drawer checks copied from Boost's own ij0.g1.
+    field("Lij0;", "c", "Lcj0;"); field("Lcom/rubenmayayo/reddit/ui/submissions/subreddit/SubredditBaseActivity;", "l0", "Lcj0;")
+    field("Lcj0;", "a", "Lbk0;"); field("Lbk0;", "k", "Landroidx/drawerlayout/widget/DrawerLayout;")
+    field("Lbk0;", "l", "Lcom/mikepenz/materialize/view/ScrimInsetsRelativeLayout;"); field("Lbk0;", "q", "Ljava/lang/Integer;")
+    field("Lnm3;", "s", "Lnm3\$d;")
+    field("Lnd2;", "e", "Lly1;"); field("Lnd2;", "j", "Lnet/dean/jraw/models/LoggedInAccount;")
+    nativeMethod("Lnd2;", "M", emptyList()); nativeMethod("Lnd2;", "b", emptyList())
+    nativeMethod("Lcom/bumptech/glide/a;", "b", listOf("Landroid/content/Context;"), "Ljg2;")
+    nativeMethod("Ljg2;", "c", listOf("Landroid/content/Context;"), "Lig2;")
+    nativeMethod("Le41;", "J", listOf("Lhg2;"), "Lyf2;")
     nativeMethod("Lig2;","o",listOf("Landroid/view/View;"))
     nativeMethod("Lf41;","v",listOf("Ljava/lang/String;"),"Le41;")
     nativeMethod("Le41;","Y",emptyList(),"Le41;")
@@ -223,6 +257,10 @@ fun main(args: Array<String>) = runBlocking {
         patcher.get().applyTo(output)
     }
     val patched = classes(output)
+    val chrome = patched["${EXT}CommentsChromeTweaks;"]!!
+    fun constant(name: String) = (chrome.staticFields.single { it.name == name }.initialValue as com.android.tools.smali.dexlib2.iface.value.StringEncodedValue).value
+    field("Lcom/rubenmayayo/reddit/ui/adapters/SubmissionViewHolder;", constant("POST_MODEL"), model)
+    field("Lcom/rubenmayayo/reddit/ui/adapters/CommentViewHolder;", constant("COMMENT_MODEL"), "Lcom/rubenmayayo/reddit/models/reddit/CommentModel;")
     val transport="Lnet/dean/jraw/http/OkHttpAdapter;"
     val staticInit=patched[transport]!!.methods.single { it.name=="<clinit>" }.implementation!!.instructions.toList()
     check(staticInit.any { instruction->
