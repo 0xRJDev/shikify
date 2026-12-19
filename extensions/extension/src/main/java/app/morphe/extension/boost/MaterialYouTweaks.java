@@ -61,11 +61,11 @@ public final class MaterialYouTweaks {
         return 0;
     }
     /** Boost's SPOILER and NSFW labels take the theme's error role. */
-    public static int tagColor(String value) {
+    public static int tagColor(int value) {
         android.app.Activity activity=SurfaceAppearanceTweaks.current();
-        if(activity!=null && ("#ed4956".equalsIgnoreCase(value) || "#BE1337".equalsIgnoreCase(value)))
+        if(activity!=null && (value==0xffed4956 || value==0xffbe1337))
             return color(activity,"colorError",android.R.attr.colorError);
-        return android.graphics.Color.parseColor(value);
+        return value;
     }
     /** Transparent flairs sit on the surface, so they take its role instead of Reddit's colour. */
     public static int flairText(Object flair,int text,int background) {
@@ -92,8 +92,8 @@ public final class MaterialYouTweaks {
     public static void bindPost(Object holder) {
         if(!CommentsChromeTweaks.materialYouEnabled())return;
         Haptics.tap(CommentsChromeTweaks.field(holder,"voteUpButton"));Haptics.tap(CommentsChromeTweaks.field(holder,"voteDownButton"));
-        if(Boolean.TRUE.equals(CommentsChromeTweaks.field(holder,"W"))) { CommentsScreenTweaks.bindPost(holder);return; }
-        Object nativeType=CommentsChromeTweaks.field(holder,"O");
+        if(Boolean.TRUE.equals(CommentsChromeTweaks.field(holder,"X"))) { CommentsScreenTweaks.bindPost(holder);return; }
+        Object nativeType=CommentsChromeTweaks.field(holder,"P");
         if(!(nativeType instanceof Enum) || !"MiniCards".equals(((Enum<?>)nativeType).name()))return;
         Object value=CommentsChromeTweaks.field(holder,"a");
         if(!(value instanceof View))return;

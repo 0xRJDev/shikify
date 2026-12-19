@@ -44,7 +44,7 @@ import java.util.WeakHashMap;
 public final class BottomTabs {
     private BottomTabs() { }
 
-    /** Boost's own tab numbers (xj0.q1) mapped to their menu items, verified in 1.14.4. */
+    /** Boost's own tab numbers (ij0.r1 maps menu items back to them), verified in 1.14.5. */
     private static final String[] ITEMS={"item_home","item_search","item_subs","item_inbox","item_profile"};
     private static final int EXPIRY_MS=4000,GAP_MS=20,GLIDE_MS=90;
 
@@ -72,7 +72,7 @@ public final class BottomTabs {
         return Features.tabs() && SurfaceSettingsActivity.enabled(context,"tab_drag");
     }
 
-    /** Runs first in xj0.u1, before Boost leaves for the chosen tab. */
+    /** Runs first in ij0.u1, before Boost leaves for the chosen tab. */
     public static void select(Activity activity,int target){
         Pending touched=pending;
         // A switch started from the bar itself is already prepared.
@@ -206,7 +206,7 @@ public final class BottomTabs {
             if(current==null){
                 Class<?> type=activity.getClass();
                 while(type!=null && current==null){
-                    try{current=type.getDeclaredField("J");}catch(NoSuchFieldException missing){type=type.getSuperclass();}
+                    try{current=type.getDeclaredField("K");}catch(NoSuchFieldException missing){type=type.getSuperclass();}
                 }
                 if(current==null)return -1;
                 current.setAccessible(true);

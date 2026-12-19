@@ -2,7 +2,7 @@ import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.apk.ApkUtils.applyTo
 import app.morphe.patcher.dex.BytecodeMode
-import app.morphe.patcher.patch.Patch
+import util.AnyPatch
 import app.morphe.patcher.patch.loadPatchesFromJar
 import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
@@ -16,14 +16,14 @@ import java.io.File
 import java.util.zip.ZipFile
 
 private const val BOOST = "com.rubenmayayo.reddit"
-private const val VERSION = "1.14.4"
+private const val VERSION = "1.14.5"
 private const val EXTENSION = "Lapp/morphe/extension/boost/"
 private const val SUBMISSION_HOLDER = "Lcom/rubenmayayo/reddit/ui/adapters/SubmissionViewHolder;"
 private const val COMMENT_HOLDER = "Lcom/rubenmayayo/reddit/ui/adapters/CommentViewHolder;"
 private const val UNDELETE_SETTING = "isEnabled_morphe_boost_reddit_undelete_enabled"
 
 /** What Manager selects by default for this APK. Patches that need a value the user must supply are reported. */
-private fun selectable(patches: Set<Patch<*>>, source: String): List<Patch<*>> = patches.filter { patch ->
+private fun selectable(patches: Set<AnyPatch>, source: String): List<AnyPatch> = patches.filter { patch ->
     val target = patch.compatibility?.any { app -> app.packageName == BOOST && (app.targets.isEmpty() || app.targets.any { it.version == null || it.version == VERSION }) } == true
     val missing = patch.options.values.filter { it.required && it.default == null }.map { it.key }
     if (target && patch.default && patch.name != null && missing.isNotEmpty()) println("SKIPPED $source: ${patch.name} needs ${missing.joinToString()}")
@@ -81,7 +81,7 @@ fun main(args: Array<String>) = runBlocking {
         val ours = selectable(loadPatchesFromJar(setOf(shikify)).boostOnly(), "shikify")
         val theirs = selectable(loadPatchesFromJar(setOf(patcheddit)), "patcheddit")
         println("ORDER $order: ${ours.size} Shikify and ${theirs.size} Patcheddit patches")
-        val selected = LinkedHashSet<Patch<*>>(if (order == "patcheddit-first") theirs + ours else ours + theirs)
+        val selected = LinkedHashSet<AnyPatch>(if (order == "patcheddit-first") theirs + ours else ours + theirs)
         val work = directory.resolve(order).apply { deleteRecursively();mkdirs() }
         val output = work.resolve("combined.apk")
         Patcher(PatcherConfig(apkFile = apk, temporaryFilesPath = work.resolve("tmp"), useBytecodeMode = BytecodeMode.FULL, validate = true)).use { patcher ->

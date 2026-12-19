@@ -54,7 +54,7 @@ public final class HomeAvatarTweaks {
         if(!SurfaceAppearanceTweaks.chromeActivity(name))return;
         View root=activity.getWindow().getDecorView();int id=root.getResources().getIdentifier("action_bar_title","id",activity.getPackageName());View title=id==0 ? null:root.findViewById(id);
         if(title!=null && title.getParent() instanceof RelativeLayout && ((View)title.getParent()).getParent() instanceof RelativeLayout){
-            Object model=CommentsChromeTweaks.field(activity,"Q");
+            Object model=CommentsChromeTweaks.field(activity,"R");
             if(model!=null)onTitleBind(model,((View)title.getParent()).getParent());
         }
         for(Header header:new ArrayList<>(HEADERS.values())){
@@ -76,14 +76,14 @@ public final class HomeAvatarTweaks {
     /** Boost's account holder. The field is looked up once; it is read on every layout pass. */
     static Object reddit(Context context)throws ReflectiveOperationException{
         java.lang.reflect.Field field=session;
-        if(field==null){field=Class.forName("xd2",false,context.getClassLoader()).getField("r");session=field;}
+        if(field==null){field=Class.forName("nd2",false,context.getClassLoader()).getField("r");session=field;}
         return field.get(null);
     }
     static String currentUser(Context context){try{return string(CommentsChromeTweaks.field(reddit(context),"a"),"name");}catch(ReflectiveOperationException | RuntimeException ignored){return "";}}
     static String clean(Context context,String url){
         if(TextUtils.isEmpty(url))return "";
         try{
-            Object result=Class.forName("j03",true,context.getClassLoader()).getMethod("a",String.class).invoke(null,url);
+            Object result=Class.forName("vz2",true,context.getClassLoader()).getMethod("a",String.class).invoke(null,url);
             return result instanceof String ? ((String)result).trim():"";
         }catch(ReflectiveOperationException | RuntimeException ignored){
             return url.replace("&amp;","&").trim();
@@ -158,7 +158,7 @@ public final class HomeAvatarTweaks {
                 }
             }
             String key=visible ? (home ? "user:":"sub:")+user.toLowerCase(Locale.ROOT):"";
-            String next=home && visible ? accountUrl(root.getContext(),user):community ? clean(root.getContext(),string(model,"B")):"";
+            String next=home && visible ? accountUrl(root.getContext(),user):community ? clean(root.getContext(),string(model,"C")):"";
             if(home && visible && TextUtils.isEmpty(next))next=clean(root.getContext(),preferences.getString(user,""));
             boolean changed=!TextUtils.equals(key,identity);if(changed){cancel(avatar);avatar.retained=null;identity=key;}
             username=user;Entry entry=CACHE.get(key);if(TextUtils.isEmpty(next) && entry!=null)next=entry.url;
@@ -170,9 +170,9 @@ public final class HomeAvatarTweaks {
             if(!visible || TextUtils.isEmpty(url) || pending || (entry!=null && TextUtils.equals(entry.url,url)))return;
             try{requestManager=manager(root.getContext());requestManager.getClass().getMethod("o",View.class).invoke(requestManager,avatar);
                 Object request=requestManager.getClass().getMethod("v",String.class).invoke(requestManager,url);
-                request=request.getClass().getMethod("Z").invoke(request);
-                request=request.getClass().getMethod("g0",int.class,int.class).invoke(request,dp(root,32),dp(root,32));
-                Class<?> listener=Class.forName("og2",true,root.getContext().getClassLoader());WeakReference<Header> weak=new WeakReference<>(this);String requestedIdentity=identity,requestedUrl=url;
+                request=request.getClass().getMethod("Y").invoke(request);
+                request=request.getClass().getMethod("f0",int.class,int.class).invoke(request,dp(root,32),dp(root,32));
+                Class<?> listener=Class.forName("hg2",true,root.getContext().getClassLoader());WeakReference<Header> weak=new WeakReference<>(this);String requestedIdentity=identity,requestedUrl=url;
                 Object callback=Proxy.newProxyInstance(listener.getClassLoader(),new Class<?>[]{listener},(proxy,method,args)->{Header header=weak.get();if(method.getDeclaringClass()==Object.class){if(method.getName().equals("hashCode"))return System.identityHashCode(proxy);if(method.getName().equals("equals"))return proxy==args[0];return "Shikify avatar listener";}if(header!=null && requestedIdentity.equals(header.identity) && requestedUrl.equals(header.url)){header.pending=false;if(method.getName().equals("a") && args!=null && args.length==1){AvatarImage image=header.image.get();if(image!=null)image.acceptResource(args[0]);}}return null;});
                 request=request.getClass().getMethod("J",listener).invoke(request,callback);pending=true;request.getClass().getMethod("P",ImageView.class).invoke(request,avatar);
             }catch(ReflectiveOperationException | RuntimeException error){pending=false;}
