@@ -25,12 +25,12 @@ public final class CommentsScreenTweaks {
     private static final WeakHashMap<View,Row> ROWS=new WeakHashMap<>();
     private static final WeakHashMap<View,Controller> SCREENS=new WeakHashMap<>();
     private CommentsScreenTweaks() { }
-    public static void bindComment(Object holder){bind(holder,"c0",false);}
+    public static void bindComment(Object holder){bind(holder,CommentsChromeTweaks.COMMENT_MODEL,false);}
     public static void bindLoadMore(Object holder){
         if(holder==null)return;
         for(Class<?> type=holder.getClass();type!=null;type=type.getSuperclass())if(type.getName().equals("com.rubenmayayo.reddit.ui.adapters.LoadMoreViewHolder")){bind(holder,"R",false);return;}
     }
-    public static void bindPost(Object holder){bind(holder,"i0",true);}
+    public static void bindPost(Object holder){bind(holder,CommentsChromeTweaks.POST_MODEL,true);}
     private static void bind(Object holder,String field,boolean post){
         Object value=CommentsChromeTweaks.field(holder,"a");if(!(value instanceof View))return;
         View view=(View)value;Row row=ROWS.get(view);

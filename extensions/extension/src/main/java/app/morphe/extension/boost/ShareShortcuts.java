@@ -94,14 +94,14 @@ final class ShareShortcuts {
     /** The same links Boost's Share permalink option uses. */
     static String postLink(Object holder) {
         try {
-            Object post = holder == null ? null : CommentsChromeTweaks.field(holder, "i0");
+            Object post = holder == null ? null : CommentsChromeTweaks.field(holder, CommentsChromeTweaks.POST_MODEL);
             return post == null ? null : (String) post.getClass().getMethod("p").invoke(post);
         } catch (ReflectiveOperationException | RuntimeException error) { return null; }
     }
 
     static String commentLink(Object holder) {
         try {
-            Object comment = holder == null ? null : CommentsChromeTweaks.field(holder, "c0");
+            Object comment = holder == null ? null : CommentsChromeTweaks.field(holder, CommentsChromeTweaks.COMMENT_MODEL);
             return comment == null ? null : (String) comment.getClass().getMethod("s").invoke(comment);
         } catch (ReflectiveOperationException | RuntimeException error) { return null; }
     }
