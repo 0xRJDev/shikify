@@ -164,6 +164,9 @@ fun main(args: Array<String>) = runBlocking {
     field("Lnd2;","r","Lnd2;");field("Ljd2;","a","Lcom/rubenmayayo/reddit/aa/User;")
     field("Lcom/rubenmayayo/reddit/aa/User;","name","Ljava/lang/String;")
     nativeMethod("Lb12;","k",listOf("Landroid/view/View;"),"Lf41;")
+    // Material search builds Boost's search rows (SearchOptionModel) by name.
+    nativeMethod("Lbn2;","<init>",listOf("I","Ljava/lang/String;"))
+    field("Lbn2;","b","Ljava/lang/String;");field("Lbn2;","c","Lcom/rubenmayayo/reddit/models/reddit/SubscriptionViewModel;")
     nativeMethod("Lig2;","o",listOf("Landroid/view/View;"))
     nativeMethod("Lf41;","v",listOf("Ljava/lang/String;"),"Le41;")
     nativeMethod("Le41;","Y",emptyList(),"Le41;")

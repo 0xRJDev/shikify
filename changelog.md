@@ -1,3 +1,8 @@
+# Unreleased
+
+Boost for Reddit:
+- Fixed Material search showing Boost's list of active subreddits instead of your feeds and subscriptions on Boost 1.14.5.
+
 # Version 1.1.5-dev.2
 
 Boost for Reddit:
