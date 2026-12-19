@@ -35,6 +35,17 @@ public final class CommentSwipeActions {
     private static final WeakHashMap<Activity, Session> SESSIONS = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> POSTS = new WeakHashMap<>();
     private static boolean forwardingCancel;
+    /** Rows sliding back after a release, with the model they showed when the slide began. */
+    private static final WeakHashMap<View, Settle> SETTLING = new WeakHashMap<>();
+    private static final class Settle {
+        final android.animation.ValueAnimator animator; final WeakReference<Object> model;
+        Settle(android.animation.ValueAnimator animator, Object model) { this.animator = animator; this.model = new WeakReference<>(model); }
+    }
+    /** Ends a slide-back at once, leaving the row at its resting position. */
+    private static void stopSettling(View row) {
+        Settle settle = SETTLING.remove(row);
+        if (settle != null) settle.animator.end();
+    }
     private CommentSwipeActions() { }
 
     /** Bind entry is safe even if another source wraps Boost's original binder. */
@@ -58,6 +69,11 @@ public final class CommentSwipeActions {
         Object value = CommentsChromeTweaks.field(holder, "a");
         if (!(value instanceof View)) return;
         View row = (View) value;
+        Settle settle = SETTLING.get(row);
+        if (settle != null) {
+            String field = POSTS.containsKey(row) ? CommentsChromeTweaks.POST_MODEL : CommentsChromeTweaks.COMMENT_MODEL;
+            if (CommentsChromeTweaks.field(holder, field) != settle.model.get()) stopSettling(row);
+        }
         HOLDERS.put(row, new WeakReference<>(holder));
         Activity activity = CommentsChromeTweaks.activity(row.getContext());
         Session active = SESSIONS.get(activity);
@@ -96,7 +112,7 @@ public final class CommentSwipeActions {
             }
             if (action == MotionEvent.ACTION_CANCEL) {
                 boolean consume = session.captured;
-                session.finish();
+                session.settle();
                 SESSIONS.remove(activity);
                 return consume;
             }
@@ -148,7 +164,7 @@ public final class CommentSwipeActions {
                 View button = session.button(selected);
                 boolean sameModel = holder != null && session.model.get() != null &&
                         CommentsChromeTweaks.field(holder, session.modelField) == session.model.get();
-                session.finish();
+                session.settle();
                 SESSIONS.remove(activity);
                 if (sameModel && selected != NONE && button != null && button.isEnabled() &&
                         (session.post || button.getVisibility() == View.VISIBLE))
@@ -258,6 +274,7 @@ public final class CommentSwipeActions {
         Session(View row, Object holder, Object model, MotionEvent down) {
             post = POSTS.containsKey(row);
             modelField = post ? CommentsChromeTweaks.POST_MODEL : CommentsChromeTweaks.COMMENT_MODEL;
+            stopSettling(row);
             this.row = new WeakReference<>(row);
             this.holder = new WeakReference<>(holder);
             this.model = new WeakReference<>(model);
@@ -309,23 +326,50 @@ public final class CommentSwipeActions {
             if (action != NONE && action != previewAction)
                 if(SurfaceSettingsActivity.enabled(view.getContext(),"swipe_haptics"))view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             if (hint != null) {
-                if (action != previewAction) {
-                    hint.icon = null;
-                    View button = button(action);
+                if (action != previewAction || hint.icon == null) {
+                    View button = button(action == NONE ? UPVOTE : action);
                     Drawable source = button instanceof ImageView ? ((ImageView) button).getDrawable() : null;
                     Drawable.ConstantState state = source == null ? null : source.getConstantState();
-                    if (state != null) {
-                        hint.icon = state.newDrawable(view.getResources()).mutate();
-                        hint.icon.setTint(hint.foreground(action));
-                    }
+                    hint.select(action, state == null ? null : state.newDrawable(view.getResources()).mutate());
                 }
                 hint.travel = travel;
-                hint.action = action;
+                hint.reach = Math.min(1f, -travel / shortDistance);
                 hint.invalidateSelf();
             }
             previewAction = action;
         }
         void abort() { aborted = true; resetVisuals(); disallow(false); }
+        /** Releases touch state now and slides the row back to rest; the tile shrinks with it. */
+        void settle() {
+            View view = row.get();
+            disallow(false);
+            if (view == null || !captured || view.getTranslationX() == baseTranslation) { resetVisuals(); return; }
+            final Hint tile = hint;
+            final ViewGroup parent = hintParent == null ? null : hintParent.get();
+            hint = null;
+            final float base = baseTranslation, from = view.getTranslationX() - base;
+            final android.animation.ValueAnimator animator = android.animation.ValueAnimator.ofFloat(from, 0f);
+            animator.setDuration(220);
+            animator.setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f));
+            animator.addUpdateListener(update -> {
+                float value = (Float) update.getAnimatedValue();
+                view.setTranslationX(base + value);
+                if (tile != null) { tile.travel = value; tile.invalidateSelf(); }
+            });
+            animator.addListener(new android.animation.AnimatorListenerAdapter() {
+                boolean done;
+                @Override public void onAnimationEnd(android.animation.Animator animation) {
+                    if (done) return;
+                    done = true;
+                    view.setTranslationX(base);
+                    if (parent != null && tile != null) parent.getOverlay().remove(tile);
+                    Settle current = SETTLING.get(view);
+                    if (current != null && current.animator == animator) SETTLING.remove(view);
+                }
+            });
+            SETTLING.put(view, new Settle(animator, model.get()));
+            animator.start();
+        }
         void finish() { resetVisuals(); disallow(false); }
         void resetVisuals() {
             View view = row.get();
@@ -335,43 +379,79 @@ public final class CommentSwipeActions {
             hint = null;
         }
     }
+    /**
+     * The tile revealed beside a swiped card: the card's own rounded shape, a small gap away. It is a
+     * quiet neutral tile until an action is reached, then cross-fades to that action's colour while
+     * its icon pops in.
+     */
     private static final class Hint extends Drawable {
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Path path = new Path();
+        final android.graphics.RectF tile = new android.graphics.RectF();
         final float density;
-        float travel;
-        int action;
+        float travel, reach;
+        int action = NONE, fromColor, toColor;
+        long changed;
         Drawable icon;
         final android.content.Context context;
-        Hint(android.content.Context context) { this.context=context;this.density = context.getResources().getDisplayMetrics().density; }
+        Hint(android.content.Context context) {
+            this.context=context;this.density = context.getResources().getDisplayMetrics().density;
+            fromColor = toColor = background(NONE);
+            changed = android.os.SystemClock.uptimeMillis() - 1000;
+        }
+        void select(int value, Drawable next) {
+            if (value != action) {
+                fromColor = color(progress());
+                toColor = background(value);
+                changed = android.os.SystemClock.uptimeMillis();
+                action = value;
+            }
+            icon = next;
+        }
+        float progress() { return Math.min(1f, (android.os.SystemClock.uptimeMillis() - changed) / 160f); }
+        int color(float t) {
+            int a = fromColor, b = toColor;
+            return Color.argb(Math.round(Color.alpha(a) + (Color.alpha(b) - Color.alpha(a)) * t), Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t),
+                    Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t), Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));
+        }
         int background(int value) {
+            if (value == NONE) return MaterialYouTweaks.color(context,"colorSurfaceContainerHighest",android.R.attr.colorBackground);
             if (!CommentsChromeTweaks.materialYouEnabled()) return value == UPVOTE ? 0xFFE76525 : value == DOWNVOTE ? 0xFF4776C5 :
                 value == REPLY ? 0xFF197D72 : value == SAVE ? 0xFF7656A6 : value == HIDE ? 0xFF9A3940 : 0xFF656565;
             return MaterialYouTweaks.color(context,value==UPVOTE ? "colorPrimary":value==DOWNVOTE ? "colorTertiary":value==REPLY ? "colorSecondary":value==SAVE ? "colorPrimaryContainer":value==HIDE ? "colorErrorContainer":"colorSurfaceContainerHigh",android.R.attr.colorAccent);
         }
         int foreground(int value) {
+            if (value == NONE) return MaterialYouTweaks.color(context,"colorOnSurfaceVariant",android.R.attr.textColorSecondary);
             if (!CommentsChromeTweaks.materialYouEnabled()) return Color.WHITE;
             return MaterialYouTweaks.color(context,value==UPVOTE ? "colorOnPrimary":value==DOWNVOTE ? "colorOnTertiary":value==REPLY ? "colorOnSecondary":value==SAVE ? "colorOnPrimaryContainer":value==HIDE ? "colorOnErrorContainer":"colorOnSurface",android.R.attr.textColorPrimary);
         }
         @Override public void draw(Canvas canvas) {
-            if (travel >= 0) return;
             Rect bounds = getBounds();
-            float left = bounds.right + travel, right = bounds.right;
-            canvas.save();
-            canvas.clipRect(left, bounds.top, right, bounds.bottom);
+            float gap = 6 * density, radius = 16 * density;
+            float left = bounds.right + travel + gap, right = bounds.right;
+            if (right - left < 2 * density) return;
+            float t = progress();
+            tile.set(left, bounds.top, right, bounds.bottom);
+            float corner = Math.min(radius, (right - left) / 2);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(background(action));
-            canvas.drawRect(left, bounds.top, right, bounds.bottom, paint);
-            if (action != NONE) {
-                float size = Math.min(24 * density, Math.max(0, right - left - 8 * density));
-                float x = (left + right) / 2;
-                float y = bounds.exactCenterY();
+            paint.setColor(color(t));
+            canvas.drawRoundRect(tile, corner, corner, paint);
+            // The icon pops in when an action is reached; the neutral one grows with the drag.
+            float pop = action == NONE ? 0.6f + 0.4f * reach : 0.7f + 0.3f * (float) (1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2));
+            float size = Math.min(24 * density, Math.max(0, right - left - 16 * density)) * pop;
+            if (size > 1) {
+                float x = (left + right) / 2, y = bounds.exactCenterY();
+                int ink = foreground(action);
+                int alpha = action == NONE ? Math.round(255 * 0.7f * reach) : 255;
+                canvas.save();
+                canvas.clipRect(tile);
                 if (icon != null) {
+                    icon.setTint(ink);
+                    icon.setAlpha(alpha);
                     icon.setBounds(Math.round(x-size/2), Math.round(y-size/2), Math.round(x+size/2), Math.round(y+size/2));
                     icon.draw(canvas);
                 } else {
                     // Framework fallback for a button whose drawable cannot be safely cloned.
-                    canvas.save();
                     canvas.translate(x-size/2, y-size/2);
                     canvas.scale(size/24f, size/24f);
                     path.reset();
@@ -391,12 +471,13 @@ public final class CommentSwipeActions {
                         path.lineTo(8, 21); path.lineTo(16, 21); path.lineTo(16, 12);
                         path.lineTo(21, 12); path.close();
                     }
-                    paint.setColor(foreground(action));
+                    paint.setColor(ink);
+                    paint.setAlpha(alpha);
                     canvas.drawPath(path, paint);
-                    canvas.restore();
                 }
+                canvas.restore();
             }
-            canvas.restore();
+            if (t < 1f) invalidateSelf();
         }
         @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
         @Override public void setColorFilter(ColorFilter filter) { paint.setColorFilter(filter); }

@@ -3,6 +3,7 @@
 Boost for Reddit:
 - Fixed swipe actions on posts and comments doing nothing on Boost 1.14.5.
 - Fixed holding a post or comment image to preview it on Boost 1.14.5.
+- Swipe actions show a rounded tile beside the card instead of a flat bar. It stays a quiet neutral tile until you reach an action, then fades to that action's colour as its icon pops in. Letting go slides the card back instead of snapping.
 
 # Version 1.1.5-dev.3
 
