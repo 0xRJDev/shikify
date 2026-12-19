@@ -88,6 +88,38 @@ public final class ThreadPositionTweaks {
             preferences.edit().putString("positions",saved.toString()).apply();
         }catch(Exception error){}
     }
+    /**
+     * Places the saved comment most of a screen lower before the loaded comments are drawn, then
+     * scrolls it up into place over half a second, so the thread visibly moves to where you were.
+     * A touch stops it, and the end always lands exactly on the saved position.
+     */
+    static void glide(ViewGroup view,Object manager,int index,int offset) throws Exception {
+        java.lang.reflect.Method place=manager.getClass().getMethod("p1",int.class,int.class);
+        int lead=(int)((view.getHeight()-view.getPaddingTop()-view.getPaddingBottom())*0.7f);
+        if(lead<=0 || (android.os.Build.VERSION.SDK_INT>=26 && !android.animation.ValueAnimator.areAnimatorsEnabled())){place.invoke(manager,index,offset);return;}
+        place.invoke(manager,index,offset+lead);
+        android.animation.ValueAnimator animator=android.animation.ValueAnimator.ofInt(0,lead);
+        animator.setDuration(500);
+        animator.setInterpolator(new android.view.animation.PathInterpolator(0.2f,0f,0f,1f));
+        final int[] moved={0};
+        final java.lang.reflect.Method state=view.getClass().getMethod("getScrollState");
+        animator.addUpdateListener(update->{
+            try{
+                if((Integer)state.invoke(view)==1){update.cancel();return;}
+                int target=(Integer)update.getAnimatedValue();view.scrollBy(0,target-moved[0]);moved[0]=target;
+            }catch(Exception error){update.cancel();}
+        });
+        animator.addListener(new android.animation.AnimatorListenerAdapter(){
+            boolean cancelled;
+            @Override public void onAnimationCancel(android.animation.Animator animation){cancelled=true;}
+            @Override public void onAnimationEnd(android.animation.Animator animation){
+                if(cancelled)return;
+                try{place.invoke(manager,index,offset);}catch(Exception error){}
+            }
+        });
+        // Start once the lowered layout is in place, so the first step moves from where it is drawn.
+        view.post(animator::start);
+    }
     private static final class Pending implements ViewTreeObserver.OnPreDrawListener {
         final WeakReference<Object> fragment;
         final WeakReference<ViewGroup> recycler;
@@ -105,7 +137,7 @@ public final class ThreadPositionTweaks {
                 Object value=CommentsChromeTweaks.field(owner,"B");if(!(value instanceof List))return true;
                 List<?> models=(List<?>)value;if(value==lastData && models.size()==lastSize)return true;lastData=value;lastSize=models.size();
                 for(int index=0;index<models.size();index++)if(identifier.equals(commentId(models.get(index)))){
-                    Object manager=CommentsChromeTweaks.field(owner,"D");if(manager!=null)manager.getClass().getMethod("p1",int.class,int.class).invoke(manager,index,offset);
+                    Object manager=CommentsChromeTweaks.field(owner,"D");if(manager!=null)glide(view,manager,index,offset);
                     detach();break;
                 }
             }catch(Exception error){detach();}

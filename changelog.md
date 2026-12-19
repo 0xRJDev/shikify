@@ -3,6 +3,7 @@
 Boost for Reddit:
 - Now patches Boost 1.14.5. Patch it from the official 1.14.5 APK, and use Patcheddit 2.7.0 or later alongside Shikify.
 - Parallel feed loading leaves Boost's own task start in place, so Patcheddit 2.7.0's faster History loading applies alongside it in either order.
+- Remember thread position scrolls smoothly to where you were over half a second once the comments load, instead of jumping there. Touching the list stops it.
 - New Sliding tabs patch: switching tabs from the bottom bar slides the page sideways while the bar stays put. Press and drag along the bar to move a glass lens over the tabs: each tab opens as the lens passes over it, and you can keep dragging until you let go. The slide and the dragging each have their own switch in Shikify Settings → Glass & appearance.
 - The single comment thread card has proper All comments and Full context buttons. They show when they are loading, and Full context is hidden on replies to the post, where there is nothing above to show.
 
