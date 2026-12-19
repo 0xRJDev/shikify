@@ -2,12 +2,12 @@ import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.apk.ApkUtils.applyTo
 import app.morphe.patcher.dex.BytecodeMode
-import app.morphe.patcher.patch.Patch
+import util.AnyPatch
 import app.morphe.patcher.patch.loadPatchesFromJar
 import kotlinx.coroutines.runBlocking
 import java.io.File
 
-private suspend fun apply(apk: File, work: File, selected: Set<Patch<*>>): Int {
+private suspend fun apply(apk: File, work: File, selected: Set<AnyPatch>): Int {
     work.deleteRecursively();work.mkdirs()
     var failures = 0
     val output = work.resolve("subset.apk")

@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
@@ -16,7 +17,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 
-// Verified against the developer-signed 1.14.4 APK. See docs/VALIDATION.md.
+// Verified against the developer-signed 1.14.5 APK. See docs/VALIDATION.md.
 private const val SWIPE_EXTENSION = "Lapp/morphe/extension/boost/CommentSwipeActions;"
 private const val COMMENTS_ACTIVITY = "Lcom/rubenmayayo/reddit/ui/comments/CommentsActivity;"
 private const val COMMENTS_FRAGMENT = "Lcom/rubenmayayo/reddit/ui/comments/CommentsFragment;"
@@ -38,7 +39,7 @@ private object ShikifyCategory {
 private val boostCompatibility = Compatibility(
     name = "Boost for Reddit",
     packageName = "com.rubenmayayo.reddit",
-    targets = listOf(AppTarget(version = "1.14.4")),
+    targets = listOf(AppTarget(version = "1.14.5")),
 )
 
 // Unnamed dependencies are internal. The Manager shows thirteen user-facing patches.
@@ -52,7 +53,7 @@ private val boostChromeExtensionPatch = bytecodePatch {
         val bind = Fingerprint(
             definingClass = holder, name = "w", returnType = "V", isStatic = false,
             parameters = listOf("Lcom/rubenmayayo/reddit/models/reddit/$model;",
-                "Z", "Z", "Z", "Lpg2;"),
+                "Z", "Z", "Z", "Lf41;"),
         ).method
         val instructions = bind.implementation!!.instructions
         if (instructions.any { it.methodReference()?.name == "getExtraEmoji" } &&
@@ -117,7 +118,7 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.enableCommentFeature(n
         parameters = emptyList(), isStatic = true).method.replaceInstruction(0, "const/4 v0, 0x1")
     val bind = Fingerprint(
         definingClass = COMMENT_HOLDER, name = "w", returnType = "V", isStatic = false,
-        parameters = listOf("Lcom/rubenmayayo/reddit/models/reddit/CommentModel;", "Z", "Z", "Z", "Lpg2;"),
+        parameters = listOf("Lcom/rubenmayayo/reddit/models/reddit/CommentModel;", "Z", "Z", "Z", "Lf41;"),
     ).method
     // Both comment features share this single prefix. Never add a second hook to the wrapper.
     val oldHooks = bind.implementation!!.instructions.withIndex().filter { (_, instruction) ->
@@ -156,10 +157,10 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.enableRowCompletion() 
 
 private fun app.morphe.patcher.patch.BytecodePatchContext.enableFeedCompletion() {
     val extension = "Lapp/morphe/extension/boost/MaterialYouTweaks;"
-    // Exact 1.14.4 binding dispatchers: regular subreddit/search feeds, grid, front feed,
+    // Exact 1.14.5 binding dispatchers: regular subreddit/search feeds, grid, front feed,
     // and profile submissions. Keep the shared native post/emoji binder prefix unchanged.
-    for (owner in listOf("Lcom/rubenmayayo/reddit/ui/fragments/j\$a;",
-        "Lcom/rubenmayayo/reddit/ui/fragments/l\$a;", "Ljt0;",
+    for (owner in listOf("Lcom/rubenmayayo/reddit/ui/fragments/k\$a;",
+        "Lcom/rubenmayayo/reddit/ui/fragments/m\$a;", "Lss0;",
         "Lcom/rubenmayayo/reddit/ui/profile/UserContributionListFragment\$f;")) {
         val method = Fingerprint(definingClass = owner, name = "onBindViewHolder", returnType = "V", isStatic = false,
             parameters = listOf("Landroidx/recyclerview/widget/RecyclerView\$a0;", "I")).method
@@ -370,10 +371,10 @@ val boostPredictiveBackPatch = bytecodePatch(
         if (!application.hasHook(extension, "install")) application.addInstruction(0,
             "invoke-static/range {p0 .. p0}, $extension->install(Ljava/lang/Object;)V")
 
-        // kl is BoostSwipeBackActivity, verified in the original 1.14.4 APK. Its setup makes
+        // hl is BoostSwipeBackActivity, verified in the original 1.14.5 APK. Its setup makes
         // comments translucent and installs a competing content-wide swipe panel. On Android 13+
         // keep the original opaque Activity window and let the system own the edge gesture.
-        val setup = Fingerprint(definingClass = "Lkl;", name = "a1", returnType = "V",
+        val setup = Fingerprint(definingClass = "Lhl;", name = "c1", returnType = "V",
             parameters = emptyList(), isStatic = false).method
         if (!setup.hasHook(extension, "isSupported")) {
             check(setup.implementation!!.registerCount >= 2) { "No safe local in legacy swipe setup" }
@@ -385,7 +386,7 @@ val boostPredictiveBackPatch = bytecodePatch(
                 return-void
             """.trimIndent(), ExternalLabel("boost_legacy_swipe", original))
         }
-        val finish = Fingerprint(definingClass = "Lkl;", name = "finish", returnType = "V",
+        val finish = Fingerprint(definingClass = "Lhl;", name = "finish", returnType = "V",
             parameters = emptyList(), isStatic = false).method
         if (!finish.hasHook(extension, "legacyTransition")) {
             val transition = finish.implementation!!.instructions.withIndex().single { (_, instruction) ->
@@ -437,7 +438,7 @@ val boostPostSwipeActionsPatch = bytecodePatch(
 private fun app.morphe.patcher.patch.BytecodePatchContext.enablePostMediaBinder() {
         val binder = Fingerprint(definingClass = "Lcom/rubenmayayo/reddit/ui/adapters/SubmissionViewHolder;",
             name = "w", returnType = "V", isStatic = false,
-            parameters = listOf("Lcom/rubenmayayo/reddit/models/reddit/SubmissionModel;", "Z", "Z", "Z", "Lpg2;")).method
+            parameters = listOf("Lcom/rubenmayayo/reddit/models/reddit/SubmissionModel;", "Z", "Z", "Z", "Lf41;")).method
         if (!binder.hasHook(SWIPE_EXTENSION, "bindPost")) binder.addInstruction(0,
             "invoke-static/range {p0 .. p0}, $SWIPE_EXTENSION->bindPost(Ljava/lang/Object;)V")
  }
@@ -506,7 +507,7 @@ val boostViewerPolishPatch = bytecodePatch(
         // A closing gallery is destroyed after the next one opens, and both use the same file for
         // the same image. Deleting it blacks out the reopened page. Boost trims media_cache itself.
         val closing=Fingerprint(definingClass="Lcom/rubenmayayo/reddit/ui/fragments/imagemodel/ImageModelFragment;",name="onDestroy",returnType="V",parameters=emptyList(),isStatic=false).method
-        val delete=closing.implementation!!.instructions.withIndex().single { (_,instruction)->instruction.methodReference()?.let { it.definingClass=="Lnu0;" && it.name=="d" }==true }.index
+        val delete=closing.implementation!!.instructions.withIndex().single { (_,instruction)->instruction.methodReference()?.let { it.definingClass=="Lwt0;" && it.name=="d" }==true }.index
         closing.removeInstruction(delete)
         // The video viewer pauses only when it is not finishing, and leaves closing to onDestroy, which
         // Android can run seconds later. Pause in both cases so backing out stops the sound at once.
@@ -527,7 +528,7 @@ val boostViewerPolishPatch = bytecodePatch(
             parameters = listOf("Landroid/view/View;", "F", "F"), isStatic = false).method
         if (!release.hasHook("Lapp/morphe/extension/boost/ViewerPolishTweaks;", "settle")) {
             val settles = release.implementation!!.instructions.withIndex().filter { (_, instruction) ->
-                instruction.methodReference()?.let { it.definingClass == "Lgn3;" && it.name == "s" } == true
+                instruction.methodReference()?.let { it.definingClass == "Lnm3;" && it.name == "s" } == true
             }.toList()
             check(settles.size == 4) { "Unrecognized SwipeBackLayout release" }
             // Same width and same boolean result. p0 already holds the SwipeBackLayout here.
@@ -900,7 +901,7 @@ val shikifySystemFontPatch = bytecodePatch(
     dependsOn(shikifySystemFontResourcesPatch)
     execute {
         // Every Boost font preference resolves through this one lookup.
-        val lookup=Fingerprint(definingClass="Lxs2;",name="e0",returnType="Landroid/graphics/Typeface;",isStatic=true,
+        val lookup=Fingerprint(definingClass="Lms2;",name="e0",returnType="Landroid/graphics/Typeface;",isStatic=true,
             parameters=listOf("Landroid/content/Context;","Ljava/lang/String;")).method
         lookup.addInstruction(0,"return-object v0")
         lookup.addInstruction(0,"sget-object v0, Landroid/graphics/Typeface;->DEFAULT:Landroid/graphics/Typeface;")
@@ -1068,7 +1069,7 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.reuseSavedLogin() {
     authenticate.addInstruction(permitted+2,"move-result v$answer")
     authenticate.addInstruction(permitted+2,"invoke-static {v$answer}, $tweaks->accountCheck(Z)Z")
     authenticate.addInstruction(0,"invoke-static {}, $tweaks->clearAccount()V")
-    val login=Fingerprint(definingClass="Lxd2;",name="M",returnType="V",parameters=emptyList(),isStatic=false).method
+    val login=Fingerprint(definingClass="Lnd2;",name="M",returnType="V",parameters=emptyList(),isStatic=false).method
     val body=login.implementation!!.instructions.toList()
     val read=body.withIndex().single { reads(it.value) }.index
     check(body[read+1].opcode==Opcode.MOVE_RESULT_OBJECT)
@@ -1106,14 +1107,27 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.parallelContentLoaders
     check(callers.isNotEmpty()) { "No AsyncTask callers found" }
     for(type in callers)for(method in mutableClassDefBy(type).methods){
         val body=method.implementation?.instructions?.toList() ?: continue
-        for((index,instruction) in body.withIndex()){
+        for((index,instruction) in body.withIndex().reversed()){
             if(!start(instruction))continue
-            val registers=when(instruction) {
-                is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction -> "/range {v${instruction.startRegister} .. v${instruction.startRegister+1}}"
-                is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction -> " {v${instruction.registerC}, v${instruction.registerD}}"
+            val (registers,used)=when(instruction) {
+                is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction ->
+                    "/range {v${instruction.startRegister} .. v${instruction.startRegister+1}}" to setOf(instruction.startRegister,instruction.startRegister+1)
+                is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction ->
+                    " {v${instruction.registerC}, v${instruction.registerD}}" to setOf(instruction.registerC,instruction.registerD)
                 else -> error("Unexpected AsyncTask call encoding")
             }
-            method.replaceInstruction(index,"invoke-static$registers, Lapp/morphe/extension/boost/NetworkTweaks;->execute(Landroid/os/AsyncTask;[Ljava/lang/Object;)Landroid/os/AsyncTask;")
+            val scratch=(0 until 256).first { it !in used }
+            // Where Boost returns straight after starting the task, keep its execute() call and put the
+            // parallel start in front of it: Patcheddit hooks that call (history paging). Every register
+            // but the call's own two is dead there, because only the call and the return follow.
+            if(body.getOrNull(index+1)?.opcode==Opcode.RETURN_VOID && scratch<method.implementation!!.registerCount){
+                method.addInstructionsWithLabels(index,"""
+                    invoke-static$registers, Lapp/morphe/extension/boost/NetworkTweaks;->startParallel(Landroid/os/AsyncTask;[Ljava/lang/Object;)Z
+                    move-result v$scratch
+                    if-eqz v$scratch, :shikify_serial_start
+                    return-void
+                """.trimIndent(),ExternalLabel("shikify_serial_start",method.implementation!!.instructions.elementAt(index)))
+            }else method.replaceInstruction(index,"invoke-static$registers, Lapp/morphe/extension/boost/NetworkTweaks;->execute(Landroid/os/AsyncTask;[Ljava/lang/Object;)Landroid/os/AsyncTask;")
         }
     }
 }
@@ -1158,14 +1172,22 @@ val boostMaterialYouPatch = bytecodePatch(
     category(ShikifyCategory.APPEARANCE)
     dependsOn(boostChromeExtensionPatch, boostMaterialYouResourcesPatch, shikifySurfaceResourcesPatch)
     execute {
-        val tags="Lapp/morphe/extension/boost/MaterialYouTweaks;->tagColor(Ljava/lang/String;)I"
+        // Boost 1.14.5 stores the NSFW and removed-mark reds (#ed4956, #BE1337) as constants, not parsed strings.
+        val tags="Lapp/morphe/extension/boost/MaterialYouTweaks;->tagColor(I)I"
+        val reds=setOf(0xffed4956.toInt(),0xffbe1337.toInt())
         for(owner in listOf(COMMENT_HOLDER,"Lcom/rubenmayayo/reddit/ui/adapters/SubmissionViewHolder;"))for(method in mutableClassDefBy(owner).methods){
             val body=method.implementation?.instructions?.toList() ?: continue
-            for((index,instruction) in body.withIndex()){
-                val ref=instruction.methodReference() ?: continue
-                if(ref.definingClass!="Landroid/graphics/Color;" || ref.name!="parseColor")continue
-                val call=instruction as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-                method.replaceInstruction(index,"invoke-static {v${call.registerC}}, $tags")
+            if(body.any { it.methodReference()?.let { ref->ref.definingClass=="Lapp/morphe/extension/boost/MaterialYouTweaks;" && ref.name=="tagColor" }==true })continue
+            for(index in body.indices.reversed()){
+                val instruction=body[index]
+                if(instruction.opcode!=Opcode.CONST)continue
+                val literal=instruction as com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction31i
+                if(literal.narrowLiteral !in reds)continue
+                val register=literal.registerA
+                method.addInstructions(index+1,"""
+                    invoke-static/range {v$register .. v$register}, $tags
+                    move-result v$register
+                """.trimIndent())
             }
         }
         val profile=Fingerprint(definingClass="Lcom/rubenmayayo/reddit/ui/profile/UserContributionListFragment\$f;",name="onBindViewHolder",returnType="V",isStatic=false,parameters=listOf("Landroidx/recyclerview/widget/RecyclerView\$a0;","I")).method
@@ -1254,7 +1276,7 @@ val shikifyMaterialLoadingPatch = bytecodePatch(
                 return-void
             """.trimIndent())
         }
-        val dialog = Fingerprint(definingClass = "Lip1;", name = "show", returnType = "V",
+        val dialog = Fingerprint(definingClass = "Lbp1;", name = "show", returnType = "V",
             parameters = emptyList(), isStatic = false).method
         if (!dialog.hasHook(extension, "onDialogShown")) {
             val end = dialog.implementation!!.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
@@ -1273,11 +1295,11 @@ val shikifyMaterialLoadingPatch = bytecodePatch(
             parameters = listOf("F")).method
         if(!pull.hasHook(extension,"onPull"))pull.addInstruction(0,
                 "invoke-static/range {p0 .. p1}, $extension->onPull(Ljava/lang/Object;F)V")
-        val stop=Fingerprint(definingClass = "Lts;", name = "stop", returnType = "V", isStatic = false,
+        val stop=Fingerprint(definingClass = "Lks;", name = "stop", returnType = "V", isStatic = false,
             parameters = emptyList()).method
         if(!stop.hasHook(extension,"onRefreshStopped"))stop.addInstruction(0,
                 "invoke-static/range {p0 .. p0}, $extension->onRefreshStopped(Ljava/lang/Object;)V")
-        for ((owner, name, hook) in listOf(Triple("Lts;","draw","drawRefresh"),
+        for ((owner, name, hook) in listOf(Triple("Lks;","draw","drawRefresh"),
             Triple("Lcom/pnikosis/materialishprogress/ProgressWheel;","onDraw","drawWheel"))) {
             val draw = Fingerprint(definingClass = owner,name = name,returnType = "V",isStatic = false,
                 parameters = listOf("Landroid/graphics/Canvas;")).method
@@ -1313,7 +1335,7 @@ val shikifyHomeAvatarPatch = bytecodePatch(
         if(title.hasHook("Lapp/morphe/extension/boost/HomeAvatarTweaks;","onTitleBind"))return@execute
         val instructions=title.implementation!!.instructions
         val index=instructions.withIndex().single { (_,instruction) -> instruction.methodReference()?.let {
-            it.definingClass=="Lal3;" && it.name=="d0" && it.parameterTypes.map { p -> p.toString() }==
+            it.definingClass=="Lgk3;" && it.name=="d0" && it.parameterTypes.map { p -> p.toString() }==
                 listOf("Landroid/content/Context;","Lcom/rubenmayayo/reddit/models/reddit/SubscriptionViewModel;")
         }==true }.index
         val cast=instructions[index-1] as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -1346,7 +1368,7 @@ private val shikifyTokenLockPatch = bytecodePatch {
     dependsOn(shikifyNetworkSettingsPatch)
     execute {
         // Dex has no runtime synchronized flag for ordinary methods, so the lock lives in the extension.
-        val token=Fingerprint(definingClass="Lxd2;",name="b",returnType="V",parameters=emptyList(),isStatic=false).method
+        val token=Fingerprint(definingClass="Lnd2;",name="b",returnType="V",parameters=emptyList(),isStatic=false).method
         token.addInstructionsWithLabels(0,"""
             invoke-static {p0}, Lapp/morphe/extension/boost/NetworkTweaks;->token(Ljava/lang/Object;)Z
             move-result v0
@@ -1419,7 +1441,7 @@ val shikifyOnlineCheckPatch = bytecodePatch(
     category(ShikifyCategory.PERFORMANCE)
     dependsOn(shikifyNetworkSettingsPatch)
     execute {
-        val online=Fingerprint(definingClass="Lal3;",name="F",returnType="Z",isStatic=true,parameters=listOf("Landroid/content/Context;")).method
+        val online=Fingerprint(definingClass="Lgk3;",name="F",returnType="Z",isStatic=true,parameters=listOf("Landroid/content/Context;")).method
         online.addInstruction(0,"return p0")
         online.addInstruction(0,"move-result p0")
         online.addInstruction(0,"invoke-static/range {p0 .. p0}, Lapp/morphe/extension/boost/NetworkTweaks;->online(Landroid/content/Context;)Z")
@@ -1447,7 +1469,7 @@ val shikifyDialogsPatch = bytecodePatch(
     category(ShikifyCategory.APPEARANCE)
     dependsOn(boostMaterialYouPatch)
     execute {
-        val dialog=Fingerprint(definingClass="Lip1;",name="show",returnType="V",parameters=emptyList(),isStatic=false).method
+        val dialog=Fingerprint(definingClass="Lbp1;",name="show",returnType="V",parameters=emptyList(),isStatic=false).method
         if(!dialog.hasHook("Lapp/morphe/extension/boost/DialogTweaks;","onShow"))dialog.addInstruction(0,
             "invoke-static/range {p0 .. p0}, Lapp/morphe/extension/boost/DialogTweaks;->onShow(Ljava/lang/Object;)V")
         enableFeature("dialogs")
@@ -1517,7 +1539,7 @@ val shikifySearchPatch = bytecodePatch(
         val searchTweaks="Lapp/morphe/extension/boost/SearchTweaks;"
         val searchList=Fingerprint(definingClass=searchPage,name="s1",returnType="V",parameters=emptyList(),isStatic=false).method
         if(!searchList.hasHook(searchTweaks,"onList"))searchList.addInstruction(0,"invoke-static/range {p0 .. p0}, $searchTweaks->onList(Ljava/lang/Object;)V")
-        val searchHeader=Fingerprint(definingClass=searchPage,name="e0",returnType="V",parameters=listOf("Ljn2;"),isStatic=false).method
+        val searchHeader=Fingerprint(definingClass=searchPage,name="e0",returnType="V",parameters=listOf("Lbn2;"),isStatic=false).method
         if(!searchHeader.hasHook(searchTweaks,"onHeader")){
             check(searchHeader.implementation!!.registerCount>=3) { "No free register in search header" }
             searchHeader.addInstructionsWithLabels(0,"""
@@ -1540,7 +1562,7 @@ val shikifySlidingTabsPatch = bytecodePatch(
     category(ShikifyCategory.NAVIGATION)
     dependsOn(boostChromeExtensionPatch)
     execute {
-        // xj0 is DrawerActivity, verified in the original 1.14.4 APK: u1(I) leaves for a bottom bar
+        // ij0 is DrawerActivity, verified in the original 1.14.5 APK: u1(I) leaves for a bottom bar
         // tab with a fade, P1() opens Subscriptions, and V1(I) sets up the bar.
         val tabs="Lapp/morphe/extension/boost/BottomTabs;"
         fun calls(method: com.android.tools.smali.dexlib2.iface.Method, name: String, size: Int) =
@@ -1548,7 +1570,7 @@ val shikifySlidingTabsPatch = bytecodePatch(
                 instruction.methodReference()?.let { it.definingClass == "Landroid/app/Activity;" && it.name == name } == true
             }.map { (index, instruction) -> index to (instruction as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction) }
                 .onEach { (_, call) -> check(call.registerCount == size) { "Unexpected $name call shape" } }
-        val leave=Fingerprint(definingClass="Lxj0;",name="u1",returnType="Z",parameters=listOf("I"),isStatic=false).method
+        val leave=Fingerprint(definingClass="Lij0;",name="u1",returnType="Z",parameters=listOf("I"),isStatic=false).method
         if(!leave.hasHook(tabs,"select")){
             val fades=calls(leave,"overridePendingTransition",3);val finishes=calls(leave,"finish",1)
             check(fades.size==4 && finishes.size==5) { "Unexpected tab switch: ${fades.size} fades, ${finishes.size} finishes" }
@@ -1558,13 +1580,13 @@ val shikifySlidingTabsPatch = bytecodePatch(
                 "invoke-static {v${call.registerC}}, $tabs->finish(Landroid/app/Activity;)V")
             leave.addInstruction(0,"invoke-static/range {p0 .. p1}, $tabs->select(Landroid/app/Activity;I)V")
         }
-        val subscriptions=Fingerprint(definingClass="Lxj0;",name="P1",returnType="V",parameters=emptyList(),isStatic=false).method
+        val subscriptions=Fingerprint(definingClass="Lij0;",name="P1",returnType="V",parameters=emptyList(),isStatic=false).method
         if(!subscriptions.hasHook(tabs,"transition")){
             val (index,call)=calls(subscriptions,"overridePendingTransition",3).single()
             subscriptions.replaceInstruction(index,
                 "invoke-static {v${call.registerC}, v${call.registerD}, v${call.registerE}}, $tabs->transition(Landroid/app/Activity;II)V")
         }
-        val bar=Fingerprint(definingClass="Lxj0;",name="V1",returnType="V",parameters=listOf("I"),isStatic=false).method
+        val bar=Fingerprint(definingClass="Lij0;",name="V1",returnType="V",parameters=listOf("I"),isStatic=false).method
         if(!bar.hasHook(tabs,"onBarReady"))bar.addInstruction(0,"invoke-static/range {p0 .. p0}, $tabs->onBarReady(Landroid/app/Activity;)V")
         enableFeature("tabs")
     }

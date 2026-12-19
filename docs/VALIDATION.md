@@ -1,6 +1,6 @@
 # Validation
 
-Only Boost 1.14.4 is supported. The application validator requires the original APK with SHA-256 `a3c70867fec07c822f950b8b60f784290b63e815c52ef0a7fad3036533100011`.
+Only Boost 1.14.5 is supported. The application validator requires the original APK with SHA-256 `f17a7dcba8922818f93dcfc6d729377f44cb7dc557258d54f7442c46796d4ddb`.
 
 `BOOST_APK=/path/to/original.apk ./build.sh` compiles Kotlin/Java, builds the Android extension and `.mpp`, checks all 25 exact public names, validates native mappings and register-safe bytecode hooks, applies the patches, checks runtime references, validates HTTP/2 configuration and exercises both emoji-wrapper regressions. Thirty host checks cover thread-boundary projection. Without an original APK, only compilation, patch metadata generation and host checks run.
 

@@ -12,7 +12,7 @@ import android.net.NetworkCapabilities;
  */
 public final class NetworkTweaks {
     /** ThingsAsyncLoader, LoadCommentsAsync, LoadMoreCommentsAsync and LoadSubmissionAsync. */
-    private static final java.util.Set<String> CONTENT=new java.util.HashSet<>(java.util.Arrays.asList("a93","fk1","ik1","lk1"));
+    private static final java.util.Set<String> CONTENT=new java.util.HashSet<>(java.util.Arrays.asList("l83","wj1","bk1","ek1"));
     private static final ThreadLocal<Object> ACCOUNT=new ThreadLocal<>();
     private static final ThreadLocal<Boolean> IN_TOKEN=new ThreadLocal<>();
     private static final ThreadLocal<Boolean> RESTORING=new ThreadLocal<>();
@@ -139,6 +139,17 @@ public final class NetworkTweaks {
         if(parallel)for(Class<?> type=task.getClass();type!=null && type!=android.os.AsyncTask.class;type=type.getSuperclass())
             if(CONTENT.contains(type.getName()))return task.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR,parameters);
         return task.execute(parameters);
+    }
+    /**
+     * Starts a content task on the shared pool and returns true, or returns false and leaves the
+     * call site's own execute() in place. Used where Boost returns straight after starting a task,
+     * so other bundles that look for that execute() call still find it.
+     */
+    public static boolean startParallel(android.os.AsyncTask task,Object[] parameters) {
+        if(!parallel)return false;
+        for(Class<?> type=task.getClass();type!=null && type!=android.os.AsyncTask.class;type=type.getSuperclass())
+            if(CONTENT.contains(type.getName())){task.executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR,parameters);return true;}
+        return false;
     }
     public static boolean online(Context context) {
         try {

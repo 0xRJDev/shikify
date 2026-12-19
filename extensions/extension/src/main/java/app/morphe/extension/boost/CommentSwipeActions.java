@@ -214,7 +214,7 @@ public final class CommentSwipeActions {
                     !row.getGlobalVisibleRect(hit) || !hit.contains((int) event.getRawX(), (int) event.getRawY()))
                 continue;
             if (protectedChild(row, event.getRawX(), event.getRawY(), hit)) return null;
-            Object model = CommentsChromeTweaks.field(holder, POSTS.containsKey(row) ? "h0" : "b0");
+            Object model = CommentsChromeTweaks.field(holder, POSTS.containsKey(row) ? "i0" : "c0");
             if (model == null || !SurfaceSettingsActivity.enabled(activity,POSTS.containsKey(row) ? "post_swipes":"comment_swipes")) return null;
             Session session = new Session(row, holder, model, event);
             // Fully collapsed layouts omit the original action buttons: retain their tap-to-expand path.
