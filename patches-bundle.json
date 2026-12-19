@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T17:02:33",
-  "description": "Boost for Reddit:\n- Fixed Material search showing Boost's list of active subreddits instead of your feeds and subscriptions on Boost 1.14.5.\n\nImport the `.mpp` into Morphe Manager and patch your own copy of Boost for Reddit 1.14.5 (`com.rubenmayayo.reddit`). X support is a beta: patch the classic X 12.19.1-release.0 (`com.twitter.android`) alongside Piko. No APK is included.",
-  "download_url": "https://github.com/0xRJDev/shikify/releases/download/v1.1.5-dev.3/shikify-1.1.5-dev.3.mpp",
+  "created_at": "2026-12-19T22:18:25",
+  "description": "Boost for Reddit:\n- Fixed swipe actions on posts and comments doing nothing on Boost 1.14.5.\n- Fixed holding a post or comment image to preview it on Boost 1.14.5.\n- Swipe actions show a rounded tile beside the card instead of a flat bar. It stays a quiet neutral tile until you reach an action, then fades to that action's colour as its icon pops in. Letting go slides the card back instead of snapping.\n\nImport the `.mpp` into Morphe Manager and patch your own copy of Boost for Reddit 1.14.5 (`com.rubenmayayo.reddit`). X support is a beta: patch the classic X 12.19.1-release.0 (`com.twitter.android`) alongside Piko. No APK is included.",
+  "download_url": "https://github.com/0xRJDev/shikify/releases/download/v1.1.5-dev.4/shikify-1.1.5-dev.4.mpp",
   "signature_download_url": "",
-  "version": "1.1.5-dev.3"
+  "version": "1.1.5-dev.4"
 }

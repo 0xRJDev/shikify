@@ -1,4 +1,4 @@
-# Unreleased
+# Version 1.1.5-dev.4
 
 Boost for Reddit:
 - Fixed swipe actions on posts and comments doing nothing on Boost 1.14.5.

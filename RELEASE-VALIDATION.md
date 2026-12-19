@@ -1,8 +1,8 @@
-# Release validation — 1.1.5-dev.3
+# Release validation — 1.1.5-dev.4
 
-Compiled the bundle and applied all 26 patches to original Boost 1.14.5: register-safe hooks, native mappings and runtime references passed, along with wrapper regressions and 30 host thread-boundary checks. Applied together with Patcheddit 2.7.0 in both orders, and each patch applied alone and with each one left out.
+Compiled the bundle and applied all 26 patches to original Boost 1.14.5: register-safe hooks, native mappings and runtime references passed, along with wrapper regressions and 30 host thread-boundary checks. Applied together with Patcheddit 2.7.0 in both orders, and each patch applied alone and with each one left out. The validator also checks every obfuscated name the runtime code reads by reflection.
 
-Used on a phone on Boost 1.14.5, patched together with Patcheddit 2.7.0: the app starts without errors, and feeds, comments, Remember thread position and the Material search page with feeds and subscriptions work.
+Used on a phone on Boost 1.14.5, patched together with Patcheddit 2.7.0: the app starts without errors, and feeds, comments, Remember thread position, the Material search page, post and comment swipe actions, hold-to-preview and Back closing the side menu work.
 
 ## Known gaps
 
