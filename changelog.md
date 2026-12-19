@@ -1,4 +1,4 @@
-# Unreleased
+# Version 1.1.5-dev.2
 
 Boost for Reddit:
 - Now patches Boost 1.14.5. Patch it from the official 1.14.5 APK, and use Patcheddit 2.7.0 or later alongside Shikify.

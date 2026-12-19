@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-20T15:11:24",
-  "description": "X (beta):\n- New Material 3 for X (beta) patch for X 12.19.1-release.0, used alongside Piko 3.11.1: posts and threads on rounded cards, a floating glass bottom bar and reply pill, pill tabs, a blurred post header and an M3 post button, coloured from your wallpaper. It's a beta, so expect rough edges.\n\nImport the `.mpp` into Morphe Manager and patch your own copy of Boost for Reddit 1.14.4 (`com.rubenmayayo.reddit`). X support is a beta: patch the classic X 12.19.1-release.0 (`com.twitter.android`) alongside Piko. No APK is included.",
-  "download_url": "https://github.com/0xRJDev/shikify/releases/download/v1.1.5-dev.1/shikify-1.1.5-dev.1.mpp",
+  "created_at": "2026-12-19T16:54:28",
+  "description": "Boost for Reddit:\n- Now patches Boost 1.14.5. Patch it from the official 1.14.5 APK, and use Patcheddit 2.7.0 or later alongside Shikify.\n- Parallel feed loading leaves Boost's own task start in place, so Patcheddit 2.7.0's faster History loading applies alongside it in either order.\n- New Sliding tabs patch: switching tabs from the bottom bar slides the page sideways while the bar stays put. Press and drag along the bar to move a glass lens over the tabs: each tab opens as the lens passes over it, and you can keep dragging until you let go. The slide and the dragging each have their own switch in Shikify Settings \u2192 Glass & appearance.\n- The single comment thread card has proper All comments and Full context buttons. They show when they are loading, and Full context is hidden on replies to the post, where there is nothing above to show.\n\nImport the `.mpp` into Morphe Manager and patch your own copy of Boost for Reddit 1.14.5 (`com.rubenmayayo.reddit`). X support is a beta: patch the classic X 12.19.1-release.0 (`com.twitter.android`) alongside Piko. No APK is included.",
+  "download_url": "https://github.com/0xRJDev/shikify/releases/download/v1.1.5-dev.2/shikify-1.1.5-dev.2.mpp",
   "signature_download_url": "",
-  "version": "1.1.5-dev.1"
+  "version": "1.1.5-dev.2"
 }
