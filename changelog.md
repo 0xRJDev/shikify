@@ -1,3 +1,9 @@
+# Version 1.1.5-dev.6
+
+Boost for Reddit:
+- Added a Native backdrop blur toggle in Shikify Settings → Glass & appearance (shown on Android 17 QPR2+ and off by default) so you can switch between the new backdrop blur and the standard RenderNode blur.
+- Reduced the native header blur from 4 stacked full-resolution passes to 1 pass to avoid heavy GPU load.
+
 # Version 1.1.5-dev.5
 
 Boost for Reddit:

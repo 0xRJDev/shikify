@@ -39,6 +39,9 @@ final class FeedPillBlur extends Drawable implements ViewTreeObserver.OnPreDrawL
         }
     }
     static boolean hasNativeBackdrop(){return BACKDROP_EFFECT!=null;}
+    static boolean nativeBlurEnabled(android.content.Context context){
+        return BACKDROP_EFFECT!=null && context!=null && SurfaceSettingsActivity.enabled(context,"native_blur",false);
+    }
     static boolean applyBackdropEffect(RenderNode target,RenderEffect effect){
         if(BACKDROP_EFFECT==null)return false;
         try{BACKDROP_EFFECT.invoke(target,effect);return true;}
@@ -120,7 +123,7 @@ final class FeedPillBlur extends Drawable implements ViewTreeObserver.OnPreDrawL
         // Very light blurs would show the smaller copy's pixels, so they stay at capture size.
         reduction=amount>=3 ? 2:1;
         nativeBackdrop=false;
-        if(applyBackdropEffect(backdrop,amount==0 ? null:RenderEffect.createBlurEffect(amount*density,amount*density,Shader.TileMode.CLAMP))){
+        if(nativeBlurEnabled(view.getContext()) && applyBackdropEffect(backdrop,amount==0 ? null:RenderEffect.createBlurEffect(amount*density,amount*density,Shader.TileMode.CLAMP))){
             nativeBackdrop=true;
             running=true;
             dirty=true;

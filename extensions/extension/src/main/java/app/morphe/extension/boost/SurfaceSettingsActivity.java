@@ -140,6 +140,7 @@ public final class SurfaceSettingsActivity extends Activity {
             toggle("Dialog blur","Blur the screen behind dialogs and menus","dialog_blur");
             if(Build.VERSION.SDK_INT>=31)toggle("Glass menus","Post and comment menus are a frosted bubble instead of blurring the screen","glass_menus",true);
             if(Build.VERSION.SDK_INT>=31)toggle("Blurred header","Blur what scrolls under the top bar instead of a gradient","header_blur",false);
+            if(FeedPillBlur.hasNativeBackdrop())toggle("Native backdrop blur","Use Android 17 live backdrop blur (experimental)","native_blur",false);
             if(Build.VERSION.SDK_INT>=31)toggle("Glass header buttons","Frosted glass circles behind the top bar's icons","header_glass_buttons",false);
             toggle("Subreddit colours","Tint the top bar with each community's colour. Off when the header is blurred","subreddit_colours");
             blurStrength=slider("Blur strength","blur_amount",7,0,25," dp",false);
