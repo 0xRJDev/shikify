@@ -34,6 +34,7 @@ public final class HomeAvatarTweaks {
     private HomeAvatarTweaks() { }
     public static void install(Object object){
         if(installed || !(object instanceof Application))return;installed=true;
+        SearchTweaks.app=((Application)object).getApplicationContext();
         ((Application)object).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks(){
             @Override public void onActivityResumed(Activity activity){onResume(activity);}
             @Override public void onActivityCreated(Activity activity,Bundle state){}

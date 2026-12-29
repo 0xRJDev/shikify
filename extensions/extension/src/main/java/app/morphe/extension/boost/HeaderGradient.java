@@ -172,6 +172,8 @@ final class HeaderGradient {
         static final int EXTRA_DP=16;
         final android.graphics.RenderNode capture=new android.graphics.RenderNode("ShikifyHeaderCapture");
         final android.graphics.RenderNode[] layers=new android.graphics.RenderNode[RADII.length];
+        final android.graphics.RenderNode[] nativeLayers=new android.graphics.RenderNode[RADII.length];
+        final boolean nativeBackdrop;
         final Paint[] masks=new Paint[RADII.length];
         final Paint tintPaint=new Paint();
         final int[] location=new int[2];
@@ -179,12 +181,19 @@ final class HeaderGradient {
         boolean dirty=true,recording;
         BlurShade(int color,float density){
             super(color);
+            boolean allNative=FeedPillBlur.hasNativeBackdrop();
             for(int index=0;index<RADII.length;index++){
                 float radius=RADII[index]*density/SCALE;
                 layers[index]=new android.graphics.RenderNode("ShikifyHeaderBlur"+index);
                 layers[index].setRenderEffect(android.graphics.RenderEffect.createBlurEffect(radius,radius,Shader.TileMode.CLAMP));
                 masks[index]=new Paint();masks[index].setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN));
+                if(allNative){
+                    nativeLayers[index]=new android.graphics.RenderNode("ShikifyHeaderBackdrop"+index);
+                    float nativeRadius=RADII[index]*density;
+                    allNative=FeedPillBlur.applyBackdropEffect(nativeLayers[index],android.graphics.RenderEffect.createBlurEffect(nativeRadius,nativeRadius,Shader.TileMode.CLAMP));
+                }
             }
+            nativeBackdrop=allNative;
         }
         @Override protected void onBoundsChange(android.graphics.Rect bounds){
             if(bounds.isEmpty())return;
@@ -198,8 +207,24 @@ final class HeaderGradient {
         @Override void contentChanged(){dirty=true;invalidateSelf();}
         @Override public void draw(Canvas canvas){
             if(recording)return;
-            View view=content.get();android.graphics.Rect bounds=getBounds();
-            if(view==null || view.getWidth()==0 || bounds.isEmpty() || !canvas.isHardwareAccelerated()){super.draw(canvas);return;}
+            android.graphics.Rect bounds=getBounds();
+            if(bounds.isEmpty() || !canvas.isHardwareAccelerated()){super.draw(canvas);return;}
+            if(nativeBackdrop){
+                for(int index=0;index<nativeLayers.length;index++){
+                    int end=Math.round(bounds.top+bounds.height()*ENDS[index]);
+                    android.graphics.RenderNode node=nativeLayers[index];
+                    node.setPosition(bounds.left,bounds.top,bounds.right,end);
+                    if(!node.hasDisplayList()){
+                        android.graphics.RecordingCanvas layer=node.beginRecording();
+                        try{layer.drawColor(0);}finally{node.endRecording();}
+                    }
+                    canvas.drawRenderNode(node);
+                }
+                canvas.drawRect(bounds,tintPaint);
+                return;
+            }
+            View view=content.get();
+            if(view==null || view.getWidth()==0){super.draw(canvas);return;}
             if(dirty || !layers[0].hasDisplayList()){
                 int width=Math.max(1,(int)Math.ceil(bounds.width()/(float)SCALE)),height=Math.max(1,(int)Math.ceil(bounds.height()/(float)SCALE));
                 capture.setPosition(0,0,width,height);for(android.graphics.RenderNode layer:layers)layer.setPosition(0,0,width,height);

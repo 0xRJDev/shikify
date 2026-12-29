@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.view.View;
 import java.lang.reflect.Constructor;
+import java.util.ArrayList;
 import java.util.List;
 
 /** Fills the empty search page with feeds and subscriptions, using Boost's own rows. */
@@ -11,8 +12,31 @@ public final class SearchTweaks {
     private static final String MODEL="com.rubenmayayo.reddit.models.reddit.SubscriptionViewModel";
     static final String FEEDS="Feeds",SUBSCRIPTIONS="Subscriptions";
     private static final int HEADER=6,COMMUNITY=5;
+    static volatile Context app;
     private static Constructor<?> option;
     private SearchTweaks() { }
+    /** Moves multireddits to the end of Boost's combined subscriptions list when enabled. */
+    @SuppressWarnings("unchecked")
+    public static void sortSubscriptions(java.util.ArrayList<?> list) {
+        Context context=app;
+        if(context==null){
+            try{context=(Context)Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);}
+            catch(ReflectiveOperationException | RuntimeException ignored){}
+        }
+        if(list==null || list.size()<2 || context==null)return;
+        if(!SurfaceSettingsActivity.enabled(context,"search_multis_bottom",false))return;
+        java.util.ArrayList<Object> items=(java.util.ArrayList<Object>)list;
+        java.util.ArrayList<Object> subs=new java.util.ArrayList<>(items.size());
+        java.util.ArrayList<Object> multis=new java.util.ArrayList<>();
+        for(Object item:items){
+            if(Boolean.TRUE.equals(CommentsChromeTweaks.field(item,"b")))multis.add(item);
+            else subs.add(item);
+        }
+        if(multis.isEmpty() || subs.isEmpty())return;
+        items.clear();
+        items.addAll(subs);
+        items.addAll(multis);
+    }
     static boolean collapsed(Context context,String section) {
         return SurfaceSettingsActivity.prefs(context).getBoolean("shikify_search_collapsed_"+section,false);
     }
@@ -40,11 +64,18 @@ public final class SearchTweaks {
             Object saved=HomeAvatarTweaks.reddit(context).getClass().getMethod("K").invoke(HomeAvatarTweaks.reddit(context));
             if(saved instanceof List && !((List<?>)saved).isEmpty()){
                 list.add(row(context,HEADER,SUBSCRIPTIONS,null));
-                if(!collapsed(context,SUBSCRIPTIONS))for(Object subscription:(List<?>)saved){
-                    if(!model.isInstance(subscription))continue;
-                    String name=HomeAvatarTweaks.string(subscription,"a");
-                    if(name.isEmpty() || name.startsWith("_") || name.equals("all") || name.equals("popular"))continue;
-                    list.add(row(context,COMMUNITY,name,subscription));
+                if(!collapsed(context,SUBSCRIPTIONS)){
+                    boolean multisBottom=SurfaceSettingsActivity.enabled(context,"search_multis_bottom",false);
+                    List<Object> multis=multisBottom ? new ArrayList<>() : null;
+                    for(Object subscription:(List<?>)saved){
+                        if(!model.isInstance(subscription))continue;
+                        String name=HomeAvatarTweaks.string(subscription,"a");
+                        if(name.isEmpty() || name.startsWith("_") || name.equals("all") || name.equals("popular"))continue;
+                        Object item=row(context,COMMUNITY,name,subscription);
+                        if(multis!=null && Boolean.TRUE.equals(CommentsChromeTweaks.field(subscription,"b")))multis.add(item);
+                        else list.add(item);
+                    }
+                    if(multis!=null)list.addAll(multis);
                 }
             }
             // Boost does not always refresh the adapter on this path.

@@ -154,6 +154,7 @@ public final class SurfaceSettingsActivity extends Activity {
             if(Features.flairs())toggle("Inline flairs","Show flairs with the post details","flair_style");
             if(Features.flairs())toggle("Reddit flair colours","Use each community's own flair colours","flair_colours",true);
             if(Features.search())toggle("Search page","Show feeds and subscriptions","search_page");
+            if(Features.search())toggle("Multireddits at bottom","List multireddits after subreddits in search and subscriptions","search_multis_bottom",false);
             toggle("Subscriptions button","Show the subscriptions button in the bottom bar","nav_subscriptions",true);
             if(Features.tabs())toggle("Tab slide animation","Pages slide sideways when you switch tabs","tab_slide");
             if(Features.tabs())toggle("Drag across tabs","Drag a glass bubble along the bottom bar to switch tabs","tab_drag");

@@ -20,17 +20,18 @@ public final class DialogTweaks {
             if(Build.VERSION.SDK_INT>=31 && !SurfaceSettingsActivity.enabled(context,"dialog_blur"))window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
             View menuView=find(window.getDecorView());
             if(menuView!=null)ShareHold.attach(dialog,menuView);
+            if(menuView!=null && SurfaceSettingsActivity.enabled(context,"material_dialogs")){
+                float density=context.getResources().getDisplayMetrics().density;int margin=Math.round(12*density);
+                WindowManager.LayoutParams params=window.getAttributes();
+                params.width=Math.min(context.getResources().getDisplayMetrics().widthPixels-margin*2,Math.round(640*density));
+                params.height=WindowManager.LayoutParams.WRAP_CONTENT;
+                params.gravity=Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL;params.y=margin;
+                int animation=context.getResources().getIdentifier("Animation.Material3.BottomSheetDialog","style",context.getPackageName());
+                if(animation!=0)params.windowAnimations=animation;
+                window.setAttributes(params);
+                window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            }
             if(menuView!=null && Build.VERSION.SDK_INT>=31 && SurfaceSettingsActivity.enabled(context,"glass_menus",true))glass(window,context);
-            if(!SurfaceSettingsActivity.enabled(context,"material_dialogs") || menuView==null)return;
-            float density=context.getResources().getDisplayMetrics().density;int margin=Math.round(12*density);
-            WindowManager.LayoutParams params=window.getAttributes();
-            params.width=Math.min(context.getResources().getDisplayMetrics().widthPixels-margin*2,Math.round(640*density));
-            params.height=WindowManager.LayoutParams.WRAP_CONTENT;
-            params.gravity=Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL;params.y=margin;
-            int animation=context.getResources().getIdentifier("Animation.Material3.BottomSheetDialog","style",context.getPackageName());
-            if(animation!=0)params.windowAnimations=animation;
-            window.setAttributes(params);
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }catch(RuntimeException error){}
     }
     /**
@@ -46,7 +47,6 @@ public final class DialogTweaks {
         View host=((ViewGroup)content).getChildAt(0);
         android.app.Activity activity=CommentsChromeTweaks.activity(context);
         if(activity==null || activity.getWindow()==null)return;
-        // The same frosted glass as the pills and popup menus, sampling the screen behind the menu.
         FeedPillBlur glass=new FeedPillBlur(activity.getWindow().getDecorView(),host,SurfaceAppearanceTweaks.role(context,true),false,28,true,72,2);
         host.setBackground(glass);
         host.setClipToOutline(true);

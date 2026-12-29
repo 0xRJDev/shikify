@@ -1549,6 +1549,14 @@ val shikifySearchPatch = bytecodePatch(
                 return-void
             """.trimIndent(),ExternalLabel("native_header",searchHeader.implementation!!.instructions.first()))
         }
+        val subscriptionsList=Fingerprint(definingClass="Lnd2;",name="K",returnType="Ljava/util/ArrayList;",parameters=emptyList(),isStatic=false).method
+        if(!subscriptionsList.hasHook(searchTweaks,"sortSubscriptions")){
+            val ret=subscriptionsList.implementation!!.instructions.indexOfLast { it.opcode==Opcode.RETURN_OBJECT }
+            check(ret>=0) { "No return-object in nd2.K" }
+            val reg=(subscriptionsList.implementation!!.instructions.elementAt(ret) as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+            subscriptionsList.replaceInstruction(ret,"invoke-static {v$reg}, $searchTweaks->sortSubscriptions(Ljava/util/ArrayList;)V")
+            subscriptionsList.addInstruction(ret+1,"return-object v$reg")
+        }
         enableFeature("search")
     }
 }

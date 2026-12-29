@@ -234,6 +234,7 @@ fun main(args: Array<String>) = runBlocking {
     field("Lbn2;","a","B");field("Lbn2;","b","Ljava/lang/String;");field("Lbn2;","c",subscription)
     nativeMethod("Lnd2;","K",emptyList(),"Ljava/util/ArrayList;")
     for(factory in listOf("c","o","a"))nativeMethod(subscription,factory,emptyList(),subscription)
+    field(subscription,"b","Z")
     nativeMethod("Lcom/rubenmayayo/reddit/ui/search/SearchGenericActivity;","y1",emptyList())
     field("Lcom/rubenmayayo/reddit/ui/search/SearchAbstractActivity;","a","Ljava/util/ArrayList;")
     field("Lcom/rubenmayayo/reddit/ui/search/SearchAbstractActivity;","b","Lcom/rubenmayayo/reddit/ui/search/SearchAbstractActivity\$e;")
@@ -380,6 +381,10 @@ fun main(args: Array<String>) = runBlocking {
                 continue
             }
             if(target.definingClass=="${EXT}SearchTweaks;") {
+                if(target.name=="sortSubscriptions"){
+                    check(type.type=="Lnd2;" && method.name=="K" && instruction.opcode==Opcode.INVOKE_STATIC)
+                    continue
+                }
                 check(type.type=="Lcom/rubenmayayo/reddit/ui/search/SearchGenericActivity;" && method.name in setOf("s1","e0") && index==0 && instruction.opcode==Opcode.INVOKE_STATIC_RANGE)
                 searchHooks++
                 continue

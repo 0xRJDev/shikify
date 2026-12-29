@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T22:18:25",
-  "description": "Boost for Reddit:\n- Fixed swipe actions on posts and comments doing nothing on Boost 1.14.5.\n- Fixed holding a post or comment image to preview it on Boost 1.14.5.\n- Swipe actions show a rounded tile beside the card instead of a flat bar. It stays a quiet neutral tile until you reach an action, then fades to that action's colour as its icon pops in. Letting go slides the card back instead of snapping.\n\nImport the `.mpp` into Morphe Manager and patch your own copy of Boost for Reddit 1.14.5 (`com.rubenmayayo.reddit`). X support is a beta: patch the classic X 12.19.1-release.0 (`com.twitter.android`) alongside Piko. No APK is included.",
-  "download_url": "https://github.com/0xRJDev/shikify/releases/download/v1.1.5-dev.4/shikify-1.1.5-dev.4.mpp",
+  "created_at": "2026-12-29T21:39:50",
+  "description": "Boost for Reddit:\n- Added a Multireddits at bottom option in Shikify Settings \u2192 Glass & appearance to list multireddits after subreddits in Material search and the subscriptions sidebar.\n- Glass surfaces and the fading top header blur now use Android's native `RenderNode.setBackdropRenderEffect` when available (Android 17 QPR2+), with automatic fallback on earlier builds.\n- The comments `+` button no longer shows an inner shadow ring, expands smoothly into a single tall frosted glass bubble with synced submenu icons, and closes when you tap outside or scroll.\n- The comment reply formatting bar floats as a rounded pill bubble above the gesture bar and rises above the keyboard when open.\n- Inbox and Profile floating action buttons use circular frosted glass matching the bottom bar.\n- Navigation drawer rows sit inset inside their rounded cards, and Search, Inbox, and Profile lists leave room to scroll past the floating bottom bar.\n\nImport the `.mpp` into Morphe Manager and patch your own copy of Boost for Reddit 1.14.5 (`com.rubenmayayo.reddit`). X support is a beta: patch the classic X 12.19.1-release.0 (`com.twitter.android`) alongside Piko. No APK is included.",
+  "download_url": "https://github.com/0xRJDev/shikify/releases/download/v1.1.5-dev.5/shikify-1.1.5-dev.5.mpp",
   "signature_download_url": "",
-  "version": "1.1.5-dev.4"
+  "version": "1.1.5-dev.5"
 }

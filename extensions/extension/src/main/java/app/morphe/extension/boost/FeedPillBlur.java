@@ -22,6 +22,30 @@ final class FeedPillBlur extends Drawable implements ViewTreeObserver.OnPreDrawL
     private WeakReference<ViewTreeObserver> observer;
     private final RenderNode node=new RenderNode("Shikify feed pill backdrop");
     private final RenderNode capture=new RenderNode("Shikify glass source"),edgeNode=new RenderNode("Shikify refractive rim");
+    private final RenderNode backdrop=new RenderNode("Shikify native backdrop");
+    private static final java.lang.reflect.Method BACKDROP_EFFECT=findBackdropEffect();
+    private static java.lang.reflect.Method findBackdropEffect(){
+        if(android.os.Build.VERSION.SDK_INT<37){
+            android.util.Log.i("ShikifyBlur","SDK "+android.os.Build.VERSION.SDK_INT+" < 37, using RenderNode capture fallback");
+            return null;
+        }
+        try{
+            java.lang.reflect.Method method=RenderNode.class.getMethod("setBackdropRenderEffect",RenderEffect.class);
+            android.util.Log.i("ShikifyBlur","Native RenderNode.setBackdropRenderEffect available");
+            return method;
+        }catch(NoSuchMethodException | SecurityException error){
+            android.util.Log.i("ShikifyBlur","RenderNode.setBackdropRenderEffect missing on SDK "+android.os.Build.VERSION.SDK_INT+", using fallback");
+            return null;
+        }
+    }
+    static boolean hasNativeBackdrop(){return BACKDROP_EFFECT!=null;}
+    static boolean applyBackdropEffect(RenderNode target,RenderEffect effect){
+        if(BACKDROP_EFFECT==null)return false;
+        try{BACKDROP_EFFECT.invoke(target,effect);return true;}
+        catch(ReflectiveOperationException | RuntimeException error){return false;}
+    }
+    private boolean nativeBackdrop;
+    private final Outline backdropOutline=new Outline();
     private final Path clip=new Path();
     private final int[] sourceLocation=new int[2],barLocation=new int[2];
     private final float padding,radius;
@@ -95,6 +119,14 @@ final class FeedPillBlur extends Drawable implements ViewTreeObserver.OnPreDrawL
         frameInterval=SurfaceSettingsActivity.number(view.getContext(),"blur_interval",16,8,100);
         // Very light blurs would show the smaller copy's pixels, so they stay at capture size.
         reduction=amount>=3 ? 2:1;
+        nativeBackdrop=false;
+        if(applyBackdropEffect(backdrop,amount==0 ? null:RenderEffect.createBlurEffect(amount*density,amount*density,Shader.TileMode.CLAMP))){
+            nativeBackdrop=true;
+            running=true;
+            dirty=true;
+            invalidateSelf();
+            return;
+        }
         float strength=amount*density/reduction;
         node.setRenderEffect(amount==0 ? null:RenderEffect.createBlurEffect(strength,strength,Shader.TileMode.CLAMP));
         running=true;
@@ -131,6 +163,7 @@ final class FeedPillBlur extends Drawable implements ViewTreeObserver.OnPreDrawL
             tree.removeOnGlobalLayoutListener(this);
         }
         observer=null;
+        backdrop.discardDisplayList();
         node.discardDisplayList();
         capture.discardDisplayList();
         edgeNode.discardDisplayList();
@@ -150,17 +183,45 @@ final class FeedPillBlur extends Drawable implements ViewTreeObserver.OnPreDrawL
     }
     @Override protected void onBoundsChange(android.graphics.Rect bounds){
         clip.reset();
+        float corner=Math.min(radius,Math.min(bounds.width(),bounds.height())/2f);
         if(header)clip.addRect(bounds.left,bounds.top,bounds.right,bounds.bottom,Path.Direction.CW);
-        else clip.addRoundRect(bounds.left,bounds.top,bounds.right,bounds.bottom,Math.min(radius,bounds.height()/2f),Math.min(radius,bounds.height()/2f),Path.Direction.CW);
+        else clip.addRoundRect(bounds.left,bounds.top,bounds.right,bounds.bottom,corner,corner,Path.Direction.CW);
         dirty=true;
         effectDirty=true;
         rimBounds.set(bounds);
         rimBounds.inset(density/2,density/2);
         if(!bounds.isEmpty())rim.setShader(new LinearGradient(bounds.left,bounds.top,bounds.right,bounds.bottom,0x36ffffff,0x1c000000,Shader.TileMode.CLAMP));
     }
-    @Override public void getOutline(Outline outline){if(header)outline.setRect(getBounds());else outline.setRoundRect(getBounds(),Math.min(radius,getBounds().height()/2f));outline.setAlpha(0);}
+    @Override public void getOutline(Outline outline){if(header)outline.setRect(getBounds());else outline.setRoundRect(getBounds(),Math.min(radius,Math.min(getBounds().width(),getBounds().height())/2f));outline.setAlpha(0);}
     @Override public void draw(Canvas canvas){
         if(recording || (!running && !frozen) || !canvas.isHardwareAccelerated() || getBounds().isEmpty())return;
+        if(nativeBackdrop){
+            android.graphics.Rect bounds=getBounds();
+            backdrop.setPosition(bounds.left,bounds.top,bounds.right,bounds.bottom);
+            if(header)backdropOutline.setRect(0,0,bounds.width(),bounds.height());
+            else backdropOutline.setRoundRect(0,0,bounds.width(),bounds.height(),Math.min(radius,Math.min(bounds.width(),bounds.height())/2f));
+            backdrop.setOutline(backdropOutline);
+            backdrop.setClipToOutline(true);
+            if(!backdrop.hasDisplayList()){
+                RecordingCanvas layer=backdrop.beginRecording();
+                try{layer.drawColor(0);}finally{backdrop.endRecording();}
+            }
+            int saved=canvas.save();
+            canvas.clipPath(clip);
+            backdrop.setAlpha(alpha/255f);
+            canvas.drawRenderNode(backdrop);
+            frost.setAlpha(Math.round((header ? 153:glassTint*2.55f)*alpha/255f));canvas.drawPath(clip,frost);
+            grain.setAlpha(alpha);canvas.drawPath(clip,grain);
+            rim.setAlpha(alpha);
+            if(!header){float corner=Math.min(radius,Math.min(bounds.width(),bounds.height())/2f);canvas.drawRoundRect(rimBounds,corner,corner,rim);}
+            else if(bottomContour){
+                rim.setShader(null);
+                rim.setColor((Math.round(40*alpha/255f)<<24)|0xffffff);
+                canvas.drawLine(rimBounds.left,rimBounds.bottom,rimBounds.right,rimBounds.bottom,rim);
+            }
+            canvas.restoreToCount(saved);
+            return;
+        }
         View content=source.get(),view=bar.get();if(content==null || view==null || content.getWidth()==0 || content.getHeight()==0)return;
         if(effectDirty){
             if(android.os.Build.VERSION.SDK_INT>=33 && refraction!=null)edgeNode.setRenderEffect(header ? refraction.effect(getBounds().width(),getBounds().height(),padding,density,baseColor,0,headerHeight,headerOffset,0.6f):refraction.effect(getBounds().width(),getBounds().height(),padding,density,baseColor,Math.min(radius,getBounds().height()/2f)/2,getBounds().height(),0,0.4f));
@@ -227,7 +288,7 @@ final class FeedPillBlur extends Drawable implements ViewTreeObserver.OnPreDrawL
                 canvas.restoreToCount(edgeTransform);
             }
             rim.setAlpha(alpha);
-            if(!header)canvas.drawRoundRect(rimBounds,Math.min(radius,getBounds().height()/2f),Math.min(radius,getBounds().height()/2f),rim);
+            if(!header){float corner=Math.min(radius,Math.min(getBounds().width(),getBounds().height())/2f);canvas.drawRoundRect(rimBounds,corner,corner,rim);}
             else if(bottomContour){
                 rim.setShader(null);
                 rim.setColor((Math.round(40*alpha/255f)<<24)|0xffffff);

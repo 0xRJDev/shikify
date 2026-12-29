@@ -1,3 +1,13 @@
+# Version 1.1.5-dev.5
+
+Boost for Reddit:
+- Added a Multireddits at bottom option in Shikify Settings → Glass & appearance to list multireddits after subreddits in Material search and the subscriptions sidebar.
+- Glass surfaces and the fading top header blur now use Android's native `RenderNode.setBackdropRenderEffect` when available (Android 17 QPR2+), with automatic fallback on earlier builds.
+- The comments `+` button no longer shows an inner shadow ring, expands smoothly into a single tall frosted glass bubble with synced submenu icons, and closes when you tap outside or scroll.
+- The comment reply formatting bar floats as a rounded pill bubble above the gesture bar and rises above the keyboard when open.
+- Inbox and Profile floating action buttons use circular frosted glass matching the bottom bar.
+- Navigation drawer rows sit inset inside their rounded cards, and Search, Inbox, and Profile lists leave room to scroll past the floating bottom bar.
+
 # Version 1.1.5-dev.4
 
 Boost for Reddit:

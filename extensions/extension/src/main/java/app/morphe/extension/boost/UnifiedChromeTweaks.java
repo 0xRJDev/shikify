@@ -219,7 +219,18 @@ public final class UnifiedChromeTweaks {
                     }
                 }
             }
-            if(messages)messageControls(decor);
+            if(messages || profile)messageControls(decor);
+            if(profile){
+                View avatar=SurfaceAppearanceTweaks.find(decor,"user_info_avatar");
+                if(avatar!=null && !styled.containsKey(avatar)){
+                    styled.put(avatar,true);
+                    android.graphics.drawable.GradientDrawable ring=new android.graphics.drawable.GradientDrawable();
+                    ring.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                    ring.setColor(android.graphics.Color.TRANSPARENT);
+                    ring.setStroke(Math.max(1,dp(avatar,1)),0x36ffffff);
+                    avatar.setForeground(ring);
+                }
+            }
             View content=SurfaceAppearanceTweaks.find(decor,"container");if(content==null)content=decor.findViewById(android.R.id.content);if(content==null)content=decor;lists(content);
         }
         /** Boost hides the header button for these sections, so the chevron is set on each frame. */
@@ -244,7 +255,8 @@ public final class UnifiedChromeTweaks {
             View list=SurfaceAppearanceTweaks.find(decor,"recyclerview");if(!(list instanceof ViewGroup))return;
             if(searchList==null || searchList.get()!=list){
                 searchList=new WeakReference<>(list);searchGroups=new Groups(list);
-                int side=dp(list,12);list.setPaddingRelative(side,list.getPaddingTop(),side,list.getPaddingBottom());
+                int side=dp(list,12),bottom=Math.max(list.getPaddingBottom(),dp(list,96));
+                list.setPaddingRelative(side,list.getPaddingTop(),side,bottom);
                 ((ViewGroup)list).setClipToPadding(false);
             }
             searchGroups.collect((ViewGroup)list,row->SurfaceAppearanceTweaks.find(row,"item_search_header_button")==null);
@@ -275,6 +287,58 @@ public final class UnifiedChromeTweaks {
                     fab.getClass().getMethod("setShapeAppearanceModel",shape.getClass()).invoke(fab,shape);
                 }catch(ReflectiveOperationException | RuntimeException ignored){
                 }
+                if(fab.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){
+                    ViewGroup.MarginLayoutParams p=(ViewGroup.MarginLayoutParams)fab.getLayoutParams();
+                    p.rightMargin=dp(fab,16);
+                    p.setMarginEnd(p.rightMargin);
+                    fab.setLayoutParams(p);
+                }
+                View source=SurfaceAppearanceTweaks.find(decor,"container");
+                if(source==null)source=SurfaceAppearanceTweaks.find(decor,"fragment_container");
+                if(source==null)source=SurfaceAppearanceTweaks.find(decor,"recyclerview");
+                boolean useGlass=android.os.Build.VERSION.SDK_INT>=31 && source!=null && SurfaceSettingsActivity.enabled(fab.getContext(),"feed_pill_blur");
+                if(useGlass && fab.getParent() instanceof ViewGroup){
+                    ViewGroup parent=(ViewGroup)fab.getParent();
+                    View holder=new View(fab.getContext());
+                    holder.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    holder.setClickable(false);
+                    holder.setFocusable(false);
+                    FeedPillBlur glass=new FeedPillBlur(source,holder,SurfaceAppearanceTweaks.role(fab.getContext(),false),false,28,true,0,1);
+                    holder.setBackground(glass);
+                    fab.setElevation(0f);
+                    fab.setStateListAnimator(null);
+                    fab.setOutlineProvider(null);
+                    fab.setBackgroundTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
+                    for(String method:new String[]{"setCompatElevation","setCompatHoveredFocusedTranslationZ","setCompatPressedTranslationZ"}){
+                        try{fab.getClass().getMethod(method,float.class).invoke(fab,0f);}catch(ReflectiveOperationException | RuntimeException ignored){}
+                    }
+                    if(fab instanceof ImageView)((ImageView)fab).setImageTintList(android.content.res.ColorStateList.valueOf(MaterialYouTweaks.color(fab.getContext(),"colorOnSurface",android.R.attr.textColorPrimary)));
+                    int size=dp(fab,56);
+                    int index=parent.indexOfChild(fab);
+                    parent.addView(holder,Math.max(0,index),new ViewGroup.LayoutParams(size,size));
+                    fab.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+                        holder.setX(v.getX());
+                        holder.setY(v.getY());
+                        holder.setScaleX(v.getScaleX());
+                        holder.setScaleY(v.getScaleY());
+                        holder.setAlpha(v.getAlpha());
+                        holder.setVisibility(v.getVisibility());
+                    });
+                    fab.getViewTreeObserver().addOnPreDrawListener(()->{
+                        holder.setX(fab.getX());
+                        holder.setY(fab.getY());
+                        holder.setScaleX(fab.getScaleX());
+                        holder.setScaleY(fab.getScaleY());
+                        holder.setAlpha(fab.getAlpha());
+                        holder.setVisibility(fab.getVisibility());
+                        return true;
+                    });
+                    glass.start();
+                    holder.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                        @Override public void onViewAttachedToWindow(View v){glass.start();}
+                        @Override public void onViewDetachedFromWindow(View v){glass.stop();}
+                    });
+                }
             }
         }
         private void reply(View decor){
@@ -293,7 +357,36 @@ public final class UnifiedChromeTweaks {
                     p.bottomMargin=dp(view,8);
                     view.setLayoutParams(p);
                 }
-                if(name.equals("formatting_bar") && view.getParent() instanceof View)((View)view.getParent()).setBackgroundColor(background);
+                if(name.equals("formatting_bar")){
+                    android.graphics.drawable.GradientDrawable bubble=new android.graphics.drawable.GradientDrawable();
+                    bubble.setColor(MaterialYouTweaks.color(view.getContext(),"colorSurfaceContainerHigh",android.R.attr.colorBackground));
+                    bubble.setCornerRadius(dp(view,32));
+                    bubble.setStroke(Math.max(1,dp(view,1)),0x24ffffff);
+                    view.setBackground(bubble);
+                    view.setClipToOutline(true);
+                    view.setElevation(dp(view,4));
+                    view.setPadding(dp(view,6),0,dp(view,6),0);
+                    if(view.getParent() instanceof View)((View)view.getParent()).setBackgroundColor(background);
+                    view.setOnApplyWindowInsetsListener((target,insets)->{
+                        int bottom=0;
+                        if(android.os.Build.VERSION.SDK_INT>=30){
+                            bottom=insets.getInsets(android.view.WindowInsets.Type.navigationBars()|android.view.WindowInsets.Type.ime()).bottom;
+                        }else{
+                            bottom=insets.getSystemWindowInsetBottom();
+                        }
+                        if(target.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){
+                            ViewGroup.MarginLayoutParams p=(ViewGroup.MarginLayoutParams)target.getLayoutParams();
+                            p.leftMargin=p.rightMargin=dp(target,16);
+                            p.setMarginStart(p.leftMargin);
+                            p.setMarginEnd(p.rightMargin);
+                            p.topMargin=dp(target,8);
+                            p.bottomMargin=dp(target,bottom>0 ? 12:8)+bottom;
+                            target.setLayoutParams(p);
+                        }
+                        return insets;
+                    });
+                    view.requestApplyInsets();
+                }
                 if(name.equals("parent_container"))view.setPadding(dp(view,4),dp(view,8),dp(view,4),dp(view,8));
             }
             View edit=SurfaceAppearanceTweaks.find(decor,"edit");
@@ -313,6 +406,13 @@ public final class UnifiedChromeTweaks {
                     parent.setBackground(null);
                 }
                 removeListDividers(list);
+                if(profile || messages || search){
+                    int minBottom=dp(list,96);
+                    if(list.getPaddingBottom()<minBottom){
+                        list.setPaddingRelative(list.getPaddingStart(),list.getPaddingTop(),list.getPaddingEnd(),minBottom);
+                        list.setClipToPadding(false);
+                    }
+                }
                     for(int index=0;index<list.getChildCount();index++){
                         View row=list.getChildAt(index);
                         if(profile){
@@ -438,6 +538,15 @@ public final class UnifiedChromeTweaks {
             groups.collect(rows,row->{
                 View icon=SurfaceAppearanceTweaks.find(row,"material_drawer_icon");
                 if(icon==null || SurfaceAppearanceTweaks.find(row,"material_drawer_name")==null)return false;
+                if(row.getLayoutParams() instanceof ViewGroup.MarginLayoutParams){
+                    ViewGroup.MarginLayoutParams p=(ViewGroup.MarginLayoutParams)row.getLayoutParams();
+                    int inset=dp(row,18);
+                    if(p.leftMargin!=inset || p.rightMargin!=inset){
+                        p.leftMargin=p.rightMargin=inset;
+                        p.setMarginStart(inset);p.setMarginEnd(inset);
+                        row.setLayoutParams(p);
+                    }
+                }
                 tone(icon);return true;
             });
         }
@@ -462,41 +571,255 @@ public final class UnifiedChromeTweaks {
     /** Draw behind the native Material FAB: its listeners, icon and menu animation remain native. */
     static final class Corner {
         final WeakReference<View> button,menu;
+        final WeakReference<View> scroller;
         final Drawable original;
         final FeedPillBlur blur;
         final CircleGlass glass;
+        final android.view.ViewTreeObserver.OnPreDrawListener watcher;
+        final android.view.ViewTreeObserver.OnScrollChangedListener scrollWatcher;
+        android.view.Window window;
+        android.view.Window.Callback originalCallback,proxyCallback;
+        final int[] location=new int[2];
+        android.animation.ValueAnimator animator;
+        boolean lastOpen;
         boolean running;
         Corner(View root,View menu,View button,boolean enabled){
             this.menu=new WeakReference<>(menu);this.button=new WeakReference<>(button);original=menu.getBackground();
             View source=SurfaceAppearanceTweaks.find(root,"recyclerview");if(source==null)source=SurfaceAppearanceTweaks.find(root,"fragment_container");
+            scroller=new WeakReference<>(source);
             FeedPillBlur renderer=null;
             try{
                 Object shape=button.getClass().getMethod("getShapeAppearanceModel").invoke(button);
                 Object half=shape.getClass().getField("m").get(null);
                 shape=shape.getClass().getMethod("e",half.getClass()).invoke(shape,half);
                 button.getClass().getMethod("setShapeAppearanceModel",shape.getClass()).invoke(button,shape);
-                if(android.os.Build.VERSION.SDK_INT>=31 && enabled && source!=null)renderer=new FeedPillBlur(source,button,SurfaceAppearanceTweaks.role(button.getContext(),false));
-                int color=renderer==null ? MaterialYouTweaks.color(button.getContext(),"colorSecondaryContainer",android.R.attr.colorAccent):android.graphics.Color.TRANSPARENT;
-                button.getClass().getMethod("setBackgroundTintList",android.content.res.ColorStateList.class).invoke(button,android.content.res.ColorStateList.valueOf(color));
+                try{menu.getClass().getMethod("setAnimationDelayPerItem",int.class).invoke(menu,0);}catch(ReflectiveOperationException | RuntimeException ignored){}
+                try{menu.getClass().getMethod("setClosedOnTouchOutside",boolean.class).invoke(menu,true);}catch(ReflectiveOperationException | RuntimeException ignored){}
+                if(android.os.Build.VERSION.SDK_INT>=31 && enabled && source!=null)renderer=new FeedPillBlur(source,menu,SurfaceAppearanceTweaks.role(button.getContext(),false),false,40,true,0,1);
+                if(renderer!=null){
+                    int iconTint=MaterialYouTweaks.color(button.getContext(),"colorOnSurface",android.R.attr.textColorPrimary);
+                    clearFab(button,iconTint);
+                    if(menu instanceof ViewGroup){
+                        ViewGroup group=(ViewGroup)menu;
+                        for(int index=0;index<group.getChildCount();index++){
+                            View child=group.getChildAt(index);
+                            if(child!=button && child.getClass().getName().endsWith("FloatingActionSubmenu"))clearFab(child,iconTint);
+                        }
+                    }
+                }else{
+                    int color=MaterialYouTweaks.color(button.getContext(),"colorSecondaryContainer",android.R.attr.colorAccent);
+                    button.getClass().getMethod("setBackgroundTintList",android.content.res.ColorStateList.class).invoke(button,android.content.res.ColorStateList.valueOf(color));
+                }
             }catch(ReflectiveOperationException | RuntimeException error){}
-            blur=renderer;glass=blur==null ? null:new CircleGlass(button,blur);if(glass!=null)menu.setBackground(glass);
+            blur=renderer;glass=blur==null ? null:new CircleGlass(menu,button,blur);if(glass!=null)menu.setBackground(glass);
+            watcher=glass==null ? null:()->{
+                boolean open=isOpen();
+                if(open!=lastOpen){
+                    lastOpen=open;
+                    animate(open);
+                }
+                return true;
+            };
+            scrollWatcher=()->{if(isOpen())close();};
+            android.app.Activity activity=CommentsChromeTweaks.activity(menu.getContext());
+            if(activity!=null && activity.getWindow()!=null){
+                window=activity.getWindow();
+                originalCallback=window.getCallback();
+                if(originalCallback!=null){
+                    final android.view.Window.Callback delegate=originalCallback;
+                    proxyCallback=(android.view.Window.Callback)java.lang.reflect.Proxy.newProxyInstance(
+                        android.view.Window.Callback.class.getClassLoader(),
+                        new Class<?>[]{android.view.Window.Callback.class},
+                        (proxy,method,args)->{
+                            if("dispatchTouchEvent".equals(method.getName()) && args!=null && args.length==1 && args[0] instanceof android.view.MotionEvent){
+                                android.view.MotionEvent event=(android.view.MotionEvent)args[0];
+                                if(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN && isOpen() && isOutside(event))close();
+                            }
+                            try{return method.invoke(delegate,args);}
+                            catch(java.lang.reflect.InvocationTargetException error){throw error.getCause();}
+                        }
+                    );
+                }
+            }
         }
-        void start(){if(blur!=null && !running){running=true;blur.start();}}
-        void stop(){running=false;if(blur!=null)blur.stop();}
+        private boolean isOutside(android.view.MotionEvent event){
+            View host=menu.get();
+            if(host==null)return false;
+            host.getLocationOnScreen(location);
+            float x=event.getRawX(),y=event.getRawY();
+            if(x<location[0] || x>location[0]+host.getWidth() || y<location[1] || y>location[1]+host.getHeight())return true;
+            if(glass!=null){
+                android.graphics.Rect bubble=glass.bounds;
+                float lx=x-location[0],ly=y-location[1];
+                return !bubble.isEmpty() && (lx<bubble.left || lx>bubble.right || ly<bubble.top || ly>bubble.bottom);
+            }
+            return false;
+        }
+        private void close(){
+            View host=menu.get();
+            if(host==null)return;
+            try{host.getClass().getMethod("a",boolean.class).invoke(host,true);}
+            catch(ReflectiveOperationException | RuntimeException ignored){}
+        }
+        private boolean isOpen(){
+            View host=menu.get();
+            if(host==null)return false;
+            Object value=CommentsChromeTweaks.field(host,"E");
+            if(value instanceof Boolean)return (Boolean)value;
+            if(host instanceof ViewGroup){
+                ViewGroup group=(ViewGroup)host;
+                View main=button.get();
+                for(int index=0;index<group.getChildCount();index++){
+                    View child=group.getChildAt(index);
+                    if(child!=main && child.getVisibility()==View.VISIBLE && child.getClass().getName().endsWith("FloatingActionSubmenu"))return true;
+                }
+            }
+            return false;
+        }
+        private void animate(boolean open){
+            if(glass==null)return;
+            if(animator!=null)animator.cancel();
+            if(!open){
+                View host=menu.get();
+                View main=button.get();
+                if(host instanceof ViewGroup){
+                    ViewGroup group=(ViewGroup)host;
+                    for(int index=0;index<group.getChildCount();index++){
+                        View child=group.getChildAt(index);
+                        if(child!=main && child.getClass().getName().endsWith("FloatingActionSubmenu"))child.clearAnimation();
+                    }
+                }
+            }
+            float start=glass.progress,end=open ? 1f:0f;
+            animator=android.animation.ValueAnimator.ofFloat(start,end);
+            animator.setDuration(open ? 240:200);
+            animator.setInterpolator(new android.view.animation.PathInterpolator(0.2f,0f,0f,1f));
+            animator.addUpdateListener(value->{
+                float p=(Float)value.getAnimatedValue();
+                glass.progress=p;
+                syncSubmenus(p,open);
+                glass.invalidateSelf();
+            });
+            animator.addListener(new android.animation.AnimatorListenerAdapter(){
+                @Override public void onAnimationEnd(android.animation.Animator animation){
+                    View host=menu.get();
+                    View main=button.get();
+                    if(!(host instanceof ViewGroup))return;
+                    ViewGroup group=(ViewGroup)host;
+                    for(int index=0;index<group.getChildCount();index++){
+                        View child=group.getChildAt(index);
+                        if(child==main || !child.getClass().getName().endsWith("FloatingActionSubmenu"))continue;
+                        if(open){
+                            child.setAlpha(1f);
+                            child.setScaleX(1f);
+                            child.setScaleY(1f);
+                        }else{
+                            child.setVisibility(View.INVISIBLE);
+                            child.setAlpha(1f);
+                            child.setScaleX(1f);
+                            child.setScaleY(1f);
+                        }
+                    }
+                }
+            });
+            animator.start();
+        }
+        private void syncSubmenus(float progress,boolean open){
+            View host=menu.get();
+            View main=button.get();
+            if(!(host instanceof ViewGroup) || main==null)return;
+            ViewGroup group=(ViewGroup)host;
+            float density=main.getResources().getDisplayMetrics().density;
+            float closedTop=main.getY()+Math.max(0,(main.getHeight()-Math.round(56*density))/2f);
+            float fullTop=closedTop;
+            for(int index=0;index<group.getChildCount();index++){
+                View child=group.getChildAt(index);
+                if(child!=main && child.getVisibility()!=View.GONE && child.getHeight()>0 && child.getClass().getName().endsWith("FloatingActionSubmenu"))
+                    fullTop=Math.min(fullTop,child.getY()-4*density);
+            }
+            float currentTop=closedTop+(fullTop-closedTop)*progress;
+            for(int index=0;index<group.getChildCount();index++){
+                View child=group.getChildAt(index);
+                if(child==main || !child.getClass().getName().endsWith("FloatingActionSubmenu"))continue;
+                if(child.getVisibility()==View.GONE)continue;
+                float cy=child.getY()+child.getHeight()/2f;
+                float range=Math.max(1f,child.getHeight()*0.6f);
+                float visible=Math.max(0f,Math.min(1f,(cy-currentTop)/range));
+                if(open && visible>0.02f && child.getVisibility()!=View.VISIBLE)child.setVisibility(View.VISIBLE);
+                child.setAlpha(visible);
+                float scale=0.75f+0.25f*visible;
+                child.setScaleX(scale);
+                child.setScaleY(scale);
+            }
+        }
+        private static void clearFab(View fab,int iconTint){
+            fab.setElevation(0f);
+            fab.setStateListAnimator(null);
+            fab.setOutlineProvider(null);
+            fab.setBackgroundTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
+            for(String name:new String[]{"setCompatElevation","setCompatHoveredFocusedTranslationZ","setCompatPressedTranslationZ"}){
+                try{fab.getClass().getMethod(name,float.class).invoke(fab,0f);}catch(ReflectiveOperationException | RuntimeException ignored){}
+            }
+            if(fab instanceof ImageView)((ImageView)fab).setImageTintList(android.content.res.ColorStateList.valueOf(iconTint));
+        }
+        void start(){
+            if(blur!=null && !running){
+                running=true;blur.start();
+                lastOpen=isOpen();
+                if(glass!=null)glass.progress=lastOpen ? 1f:0f;
+                View host=menu.get();
+                if(host!=null && watcher!=null){host.getViewTreeObserver().removeOnPreDrawListener(watcher);host.getViewTreeObserver().addOnPreDrawListener(watcher);}
+                View scroll=scroller.get();
+                if(scroll!=null){scroll.getViewTreeObserver().removeOnScrollChangedListener(scrollWatcher);scroll.getViewTreeObserver().addOnScrollChangedListener(scrollWatcher);}
+                if(window!=null && proxyCallback!=null && window.getCallback()==originalCallback)window.setCallback(proxyCallback);
+            }
+        }
+        void stop(){
+            running=false;
+            if(animator!=null){animator.cancel();animator=null;}
+            if(blur!=null)blur.stop();
+            View host=menu.get();
+            if(host!=null && watcher!=null && host.getViewTreeObserver().isAlive())host.getViewTreeObserver().removeOnPreDrawListener(watcher);
+            View scroll=scroller.get();
+            if(scroll!=null && scroll.getViewTreeObserver().isAlive())scroll.getViewTreeObserver().removeOnScrollChangedListener(scrollWatcher);
+            if(window!=null && window.getCallback()==proxyCallback)window.setCallback(originalCallback);
+        }
         void freeze(){running=false;if(blur!=null)blur.freeze();}
         void dispose(){stop();View view=menu.get();if(view!=null && view.getBackground()==glass)view.setBackground(original);}
     }
     private static final class CircleGlass extends Drawable implements Drawable.Callback {
-        final WeakReference<View> button;final FeedPillBlur blur;
-        CircleGlass(View button,FeedPillBlur blur){this.button=new WeakReference<>(button);this.blur=blur;blur.setCallback(this);}
+        final WeakReference<View> menu,button;final FeedPillBlur blur;
+        final android.graphics.Rect bounds=new android.graphics.Rect();
+        float progress;
+        CircleGlass(View menu,View button,FeedPillBlur blur){this.menu=new WeakReference<>(menu);this.button=new WeakReference<>(button);this.blur=blur;blur.setCallback(this);}
         @Override public void draw(android.graphics.Canvas canvas){
             View view=button.get();
             if(view==null || view.getVisibility()!=View.VISIBLE)return;
-            int insetX=Math.max(0,(view.getWidth()-Math.round(56*view.getResources().getDisplayMetrics().density))/2),insetY=Math.max(0,(view.getHeight()-Math.round(56*view.getResources().getDisplayMetrics().density))/2);
+            float density=view.getResources().getDisplayMetrics().density;
+            int size=Math.round(56*density);
+            int insetX=Math.max(0,(view.getWidth()-size)/2),insetY=Math.max(0,(view.getHeight()-size)/2);
+            float left=view.getX()+insetX,right=view.getX()+view.getWidth()-insetX;
+            float closedTop=view.getY()+insetY,bottom=view.getY()+view.getHeight()-insetY;
+            float fullTop=closedTop;
+            View host=menu.get();
+            if(progress>0f && host instanceof ViewGroup){
+                ViewGroup group=(ViewGroup)host;
+                float pad=4*density;
+                for(int index=0;index<group.getChildCount();index++){
+                    View child=group.getChildAt(index);
+                    if(child==view || child.getVisibility()==View.GONE)continue;
+                    if(!child.getClass().getName().endsWith("FloatingActionSubmenu"))continue;
+                    if(child.getHeight()<=0)continue;
+                    fullTop=Math.min(fullTop,child.getY()-pad);
+                    bottom=Math.max(bottom,child.getY()+child.getHeight()+pad);
+                }
+            }
+            float top=closedTop+(fullTop-closedTop)*progress;
+            int l=Math.round(left),t=Math.round(top),r=Math.round(right),b=Math.round(bottom);
+            bounds.set(l,t,r,b);
             int saved=canvas.save();
-            canvas.translate(view.getX()+insetX,view.getY()+insetY);
-            canvas.scale(view.getScaleX(),view.getScaleY(),(view.getWidth()-2*insetX)/2f,(view.getHeight()-2*insetY)/2f);
-            blur.setBounds(0,0,view.getWidth()-2*insetX,view.getHeight()-2*insetY);
+            if(progress<=0.01f)canvas.scale(view.getScaleX(),view.getScaleY(),(l+r)/2f,(t+b)/2f);
+            blur.setBounds(l,t,r,b);
             blur.setAlpha(Math.round(255*view.getAlpha()));
             blur.draw(canvas);
             canvas.restoreToCount(saved);
