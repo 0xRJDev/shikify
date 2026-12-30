@@ -539,13 +539,14 @@ public final class BottomTabs {
      * starting screen invisible rather than by opening it.
      */
     private static final class Hold {
-        final WeakReference<Activity> holder;final int holderTab;
+        final WeakReference<Activity> holder,home;final int holderTab,homeAnimations;
         final ArrayList<WeakReference<Activity>> opened=new ArrayList<>();
         WeakReference<Activity> shown;int shownTab,want=-1;float rawX;
         boolean busy,revealed,released,finishHolder,done;long busyAt;
         Hold(Activity activity,int tab){
             holder=new WeakReference<>(activity);holderTab=tab;shown=holder;shownTab=tab;
             Activity main=main(activity);
+            home=new WeakReference<>(main);homeAnimations=main==null ? 0:main.getWindow().getAttributes().windowAnimations;
             if(main!=null)main.getWindow().setWindowAnimations(android.R.style.Animation);
         }
 
@@ -755,6 +756,7 @@ public final class BottomTabs {
             if(done)return;
             done=true;
             if(hold==this)hold=null;
+            Activity main=home.get();if(main!=null)main.getWindow().setWindowAnimations(homeAnimations);
             Activity start=holder.get(),current=shown.get();
             View nav=current==null ? null:nav(current);
             Lens lens=nav==null ? null:lens(current,nav);
