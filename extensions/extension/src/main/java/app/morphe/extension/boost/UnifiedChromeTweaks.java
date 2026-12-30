@@ -15,6 +15,9 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.RecyclerView$l;
+import androidx.recyclerview.widget.RecyclerView$x;
 
 /** Shared native search, destination-list and profile styling. No replacement actions. */
 public final class UnifiedChromeTweaks {
@@ -133,6 +136,7 @@ public final class UnifiedChromeTweaks {
         final WeakReference<View> root;final boolean profile,reply,messages,search,settings;final int background;
         WeakReference<View> settingsList;
         Groups settingsGroups,searchGroups;WeakReference<View> searchList;final WeakHashMap<View,Boolean> styled=new WeakHashMap<>();
+        final WeakHashMap<View,Clearance> clearances=new WeakHashMap<>();
         Screen(Activity activity,View root){
             this.root=new WeakReference<>(root);
             messages=activity.getClass().getName().startsWith("com.rubenmayayo.reddit.ui.messages.");
@@ -255,8 +259,8 @@ public final class UnifiedChromeTweaks {
             View list=SurfaceAppearanceTweaks.find(decor,"recyclerview");if(!(list instanceof ViewGroup))return;
             if(searchList==null || searchList.get()!=list){
                 searchList=new WeakReference<>(list);searchGroups=new Groups(list);
-                int side=dp(list,12),bottom=Math.max(list.getPaddingBottom(),dp(list,96));
-                list.setPaddingRelative(side,list.getPaddingTop(),side,bottom);
+                int side=dp(list,12);
+                list.setPaddingRelative(side,list.getPaddingTop(),side,list.getPaddingBottom());
                 ((ViewGroup)list).setClipToPadding(false);
             }
             searchGroups.collect((ViewGroup)list,row->SurfaceAppearanceTweaks.find(row,"item_search_header_button")==null);
@@ -407,11 +411,9 @@ public final class UnifiedChromeTweaks {
                 }
                 removeListDividers(list);
                 if(profile || messages || search){
-                    int minBottom=dp(list,96);
-                    if(list.getPaddingBottom()<minBottom){
-                        list.setPaddingRelative(list.getPaddingStart(),list.getPaddingTop(),list.getPaddingEnd(),minBottom);
-                        list.setClipToPadding(false);
-                    }
+                    Clearance clearance=clearances.get(list);
+                    if(clearance==null){clearance=new Clearance();clearances.put(list,clearance);}
+                    clearance.update((RecyclerView)list);
                 }
                     for(int index=0;index<list.getChildCount();index++){
                         View row=list.getChildAt(index);
@@ -462,6 +464,20 @@ public final class UnifiedChromeTweaks {
                 if(child.getClass()==View.class && child.getLayoutParams().height>=0 && child.getLayoutParams().height<=dp(child,1))child.setVisibility(View.GONE);
                 else if(!(child instanceof ImageView))dividers(child);
             }
+        }
+    }
+    private static final class Clearance extends RecyclerView$l {
+        int rows=-1,padding;
+        void update(RecyclerView list){
+            int count=list.getAdapter()==null ? 0:list.getAdapter().getItemCount();
+            if(list.P() || rows==count && padding==list.getPaddingBottom())return;
+            boolean added=rows>=0;
+            rows=count;padding=list.getPaddingBottom();
+            if(added)list.O();
+            else{list.setClipToPadding(false);list.g(this);}
+        }
+        @Override public void e(android.graphics.Rect offsets,View child,RecyclerView list,RecyclerView$x state){
+            if(RecyclerView.J(child)==rows-1)offsets.bottom=Math.max(0,dp(list,96)-padding);
         }
     }
     /** Rounded surfaces behind runs of list rows, redrawn only when their bounds change. */
