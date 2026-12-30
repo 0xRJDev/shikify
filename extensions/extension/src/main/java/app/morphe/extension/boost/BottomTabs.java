@@ -71,6 +71,9 @@ public final class BottomTabs {
     static boolean drags(Context context){
         return Features.tabs() && SurfaceSettingsActivity.enabled(context,"tab_drag");
     }
+    private static boolean switchesWhileDragging(Context context){
+        return Build.VERSION.SDK_INT>=30 && SurfaceSettingsActivity.enabled(context,"tab_drag_live");
+    }
 
     /** Runs first in ij0.u1, before Boost leaves for the chosen tab. */
     public static void select(Activity activity,int target){
@@ -877,7 +880,7 @@ public final class BottomTabs {
                         // The page stops seeing this gesture: no item stays pressed and no list scrolls.
                         MotionEvent cancel=MotionEvent.obtain(event);cancel.setAction(MotionEvent.ACTION_CANCEL);
                         page.dispatchTouchEvent(cancel);cancel.recycle();
-                        if(Build.VERSION.SDK_INT>=30){
+                        if(switchesWhileDragging(activity)){
                             Hold old=hold;if(old!=null)old.finish();
                             Hold next=new Hold(activity,checked(nav));
                             hold=next;next.moved(event.getRawX());
@@ -895,7 +898,7 @@ public final class BottomTabs {
                 case MotionEvent.ACTION_UP:
                     tracking=false;
                     if(dragging){
-                        // Older Android cannot keep screens beneath see-through, so the tab opens on release.
+                        // Without the system drag no tab opens mid-drag, so it opens on release.
                         dragging=false;
                         openTab(activity,nav,lens.release(x,true));
                         return true;
