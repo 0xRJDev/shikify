@@ -71,11 +71,12 @@ public final class BottomTabs {
     static boolean drags(Context context){
         return Features.tabs() && SurfaceSettingsActivity.enabled(context,"tab_drag");
     }
-    private static final java.util.Set<String> SEE_THROUGH_AT_LAUNCH=java.util.Set.of(
-        "com.rubenmayayo.reddit.ui.search.SearchGenericActivity",
-        "com.rubenmayayo.reddit.ui.search.GoToGenericActivity",
-        "com.rubenmayayo.reddit.ui.messages.MessagesActivity",
-        "com.rubenmayayo.reddit.ui.profile.UserActivity");
+    private static boolean launchedSeeThrough(Activity activity){
+        try{
+            int theme=activity.getPackageManager().getActivityInfo(activity.getComponentName(),0).theme;
+            return theme!=0 && theme==activity.getResources().getIdentifier("Theme.Shikify.Tab","style",activity.getPackageName());
+        }catch(android.content.pm.PackageManager.NameNotFoundException error){return false;}
+    }
     private static boolean switchesWhileDragging(Context context){
         return Build.VERSION.SDK_INT>=30 && SurfaceSettingsActivity.enabled(context,"tab_drag_live");
     }
@@ -174,7 +175,7 @@ public final class BottomTabs {
                 ALIVE.put(resumed,Boolean.TRUE);
                 Hold live=hold;
                 if(live!=null)live.resumed(resumed);
-                else if(SEE_THROUGH_AT_LAUNCH.contains(resumed.getClass().getName()))Api30.translucent(resumed,false);
+                else if(launchedSeeThrough(resumed))Api30.translucent(resumed,false);
             }
             @Override public void onActivityPaused(Activity paused){
                 Pending next=pending;
@@ -673,7 +674,6 @@ public final class BottomTabs {
                     return true;
                 }
             });
-            Api30.translucent(activity,true);
             // The drag stays with the screen it started on only while the new one lets it pass through.
             if(activity.getWindow()!=null)activity.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
         }

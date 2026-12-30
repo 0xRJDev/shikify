@@ -1579,6 +1579,7 @@ private val shikifyTabThemePatch = resourcePatch {
             val activities=doc.getElementsByTagName("activity")
             val tabs=(0 until activities.length).map { activities.item(it) as org.w3c.dom.Element }.filter { it.getAttributeNS(android,"name") in screens }
             check(tabs.size==screens.size) { "Unexpected tab screens: ${tabs.size}" }
+            check(tabs.all { it.getAttributeNS(android,"theme") in setOf("@style/LightTheme","@style/Theme.Shikify.Tab") }) { "Unexpected tab theme" }
             for(tab in tabs)tab.setAttributeNS(android,"android:theme","@style/Theme.Shikify.Tab")
         }
     }
