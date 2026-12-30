@@ -522,7 +522,11 @@ public final class BottomTabs {
         final ArrayList<WeakReference<Activity>> opened=new ArrayList<>();
         WeakReference<Activity> shown;int shownTab,want=-1;float rawX;
         boolean busy,revealed,released,finishHolder,done,dragging;long busyAt;
-        Hold(Activity activity,int tab){holder=new WeakReference<>(activity);holderTab=tab;shown=holder;shownTab=tab;}
+        Hold(Activity activity,int tab){
+            holder=new WeakReference<>(activity);holderTab=tab;shown=holder;shownTab=tab;
+            Activity main=main(activity);
+            if(main!=null)main.getWindow().setWindowAnimations(android.R.style.Animation);
+        }
 
         void moved(float raw){
             long now=SystemClock.uptimeMillis();
