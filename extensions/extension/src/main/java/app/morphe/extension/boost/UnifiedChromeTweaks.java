@@ -477,7 +477,8 @@ public final class UnifiedChromeTweaks {
             else{list.setClipToPadding(false);list.g(this);}
         }
         @Override public void e(android.graphics.Rect offsets,View child,RecyclerView list,RecyclerView$x state){
-            if(RecyclerView.J(child)==rows-1)offsets.bottom=Math.max(0,dp(list,96)-padding);
+            if(list.getAdapter()!=null && RecyclerView.J(child)==list.getAdapter().getItemCount()-1)
+                offsets.bottom=Math.max(0,dp(list,96)-list.getPaddingBottom());
         }
     }
     /** Rounded surfaces behind runs of list rows, redrawn only when their bounds change. */
