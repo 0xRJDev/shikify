@@ -71,6 +71,11 @@ public final class BottomTabs {
     static boolean drags(Context context){
         return Features.tabs() && SurfaceSettingsActivity.enabled(context,"tab_drag");
     }
+    private static final java.util.Set<String> SEE_THROUGH_AT_LAUNCH=java.util.Set.of(
+        "com.rubenmayayo.reddit.ui.search.SearchGenericActivity",
+        "com.rubenmayayo.reddit.ui.search.GoToGenericActivity",
+        "com.rubenmayayo.reddit.ui.messages.MessagesActivity",
+        "com.rubenmayayo.reddit.ui.profile.UserActivity");
     private static boolean switchesWhileDragging(Context context){
         return Build.VERSION.SDK_INT>=30 && SurfaceSettingsActivity.enabled(context,"tab_drag_live");
     }
@@ -167,8 +172,9 @@ public final class BottomTabs {
                 }
                 attach(resumed);
                 ALIVE.put(resumed,Boolean.TRUE);
-                Hold live=hold;if(live!=null)live.resumed(resumed);
-                Drops.listen(resumed);
+                Hold live=hold;
+                if(live!=null)live.resumed(resumed);
+                else if(SEE_THROUGH_AT_LAUNCH.contains(resumed.getClass().getName()))Api30.translucent(resumed,false);
             }
             @Override public void onActivityPaused(Activity paused){
                 Pending next=pending;
@@ -183,8 +189,7 @@ public final class BottomTabs {
                 ALIVE.put(created,Boolean.TRUE);
                 Hold live=hold;if(live!=null)live.created(created);
             }
-            @Override public void onActivityStarted(Activity started){Drops.listen(started);}
-            @Override public void onActivityPostCreated(Activity created,Bundle state){Drops.listen(created);}
+            @Override public void onActivityStarted(Activity started){ }
             @Override public void onActivityStopped(Activity stopped){ }
             @Override public void onActivitySaveInstanceState(Activity saved,Bundle state){ }
         });
@@ -514,17 +519,17 @@ public final class BottomTabs {
     private static Hold hold;
 
     /**
-     * A drag along the bar that is still going. It runs as a system drag received by the screen it
-     * started on, so each tab passed over opens for real on top of it. Those screens are marked
-     * see-through and let touches pass, which keeps the one underneath showing and receiving the
-     * drag; the chosen one becomes a normal screen again when the finger lifts. Home sits below every
-     * other tab, so it is shown by making the starting screen invisible rather than by opening it.
+     * A drag along the bar that is still going. The screen it started on keeps the finger while each
+     * tab passed over opens for real on top of it. Those screens start see-through, as Android drops
+     * the touch once a solid one covers the screen underneath; the chosen one becomes a normal screen
+     * again when the finger lifts. Home sits below every other tab, so it is shown by making the
+     * starting screen invisible rather than by opening it.
      */
     private static final class Hold {
         final WeakReference<Activity> holder;final int holderTab;
         final ArrayList<WeakReference<Activity>> opened=new ArrayList<>();
         WeakReference<Activity> shown;int shownTab,want=-1;float rawX;
-        boolean busy,revealed,released,finishHolder,done,dragging;long busyAt;
+        boolean busy,revealed,released,finishHolder,done;long busyAt;
         Hold(Activity activity,int tab){
             holder=new WeakReference<>(activity);holderTab=tab;shown=holder;shownTab=tab;
             Activity main=main(activity);
@@ -792,43 +797,6 @@ public final class BottomTabs {
         }
     }
 
-    /** Receives the system drag on every tab screen, including ones opened during it. */
-    private static final class Drops implements View.OnDragListener {
-        static final Object TOKEN=new Object();
-        static final String MIME="application/x-shikify-tab";
-        static final int TAG=0x7f5f0013;
-        static final class Shadow extends View.DragShadowBuilder {
-            @Override public void onProvideShadowMetrics(android.graphics.Point size,android.graphics.Point touch){size.set(1,1);touch.set(0,0);}
-            @Override public void onDrawShadow(Canvas canvas){ }
-        }
-        final WeakReference<Activity> owner;final int[] location=new int[2];
-        Drops(Activity activity){owner=new WeakReference<>(activity);}
-        static void listen(Activity activity){
-            if(Build.VERSION.SDK_INT<30 || activity.getWindow()==null)return;
-            View decor=activity.getWindow().peekDecorView();
-            if(decor==null || decor.getTag(TAG)!=null)return;
-            decor.setTag(TAG,Boolean.TRUE);
-            decor.setOnDragListener(new Drops(activity));
-        }
-        @Override public boolean onDrag(View host,android.view.DragEvent event){
-            android.content.ClipDescription description=event.getClipDescription();
-            if(event.getLocalState()!=TOKEN && (description==null || !description.hasMimeType(MIME)))return false;
-            Hold live=hold;
-            Activity activity=owner.get();
-            if(event.getAction()==android.view.DragEvent.ACTION_DRAG_STARTED)return true;
-            if(live==null)return true;
-            host.getLocationOnScreen(location);
-            float raw=event.getX()+location[0];
-            switch(event.getAction()){
-                case android.view.DragEvent.ACTION_DRAG_LOCATION:live.moved(raw);break;
-                case android.view.DragEvent.ACTION_DROP:live.rawX=raw;live.lift();break;
-                case android.view.DragEvent.ACTION_DRAG_ENDED:live.lift();break;
-                default:break;
-            }
-            return true;
-        }
-    }
-
     private static final class Gesture {
         final WeakReference<Activity> owner;
         boolean tracking,dragging;float downX;int slop;Hold live;
@@ -859,8 +827,6 @@ public final class BottomTabs {
                 switch(action){
                     case MotionEvent.ACTION_MOVE:live.moved(event.getRawX());return true;
                     case MotionEvent.ACTION_CANCEL:
-                        // The system drag takes the finger from here on; its events end the hold.
-                        if(live.dragging || (event.getFlags()&0x20)!=0){tracking=false;live=null;return true;}
                     case MotionEvent.ACTION_UP:
                         tracking=false;live.rawX=event.getRawX();live.lift();live=null;return true;
                     default:return true;
@@ -884,10 +850,6 @@ public final class BottomTabs {
                             Hold old=hold;if(old!=null)old.finish();
                             Hold next=new Hold(activity,checked(nav));
                             hold=next;next.moved(event.getRawX());
-                            // A system drag belongs to the window manager rather than this screen, so it
-                            // keeps going when a tab opens on top; Android drops a plain touch at that point.
-                            android.content.ClipData data=new android.content.ClipData("Shikify tab",new String[]{Drops.MIME},new android.content.ClipData.Item(""));
-                            next.dragging=nav.startDragAndDrop(data,new Drops.Shadow(),Drops.TOKEN,0);
                             live=next;
                             return true;
                         }
@@ -898,7 +860,7 @@ public final class BottomTabs {
                 case MotionEvent.ACTION_UP:
                     tracking=false;
                     if(dragging){
-                        // Without the system drag no tab opens mid-drag, so it opens on release.
+                        // With live switching off no tab opens mid-drag, so it opens on release.
                         dragging=false;
                         openTab(activity,nav,lens.release(x,true));
                         return true;
