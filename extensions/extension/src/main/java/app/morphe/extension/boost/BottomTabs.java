@@ -705,8 +705,9 @@ public final class BottomTabs {
                 // Home needs a moment to draw again before the screen over it disappears.
                 decor.postDelayed(()->{if(revealed && !done)decor.setAlpha(0);},90);
             }else{
+                decor.getViewTreeObserver().registerFrameCommitCallback(()->decor.post(()->{if(!revealed)Api30.translucent(start,false);}));
                 decor.setAlpha(1);
-                Api30.translucent(start,false);
+                decor.invalidate();
             }
         }
 
