@@ -252,6 +252,15 @@ public final class BottomTabs {
         Picture picture;Bitmap bitmap;
         /** Where the pages stood, in tabs, when this was taken. */
         float position;
+        boolean copying;Runnable copied;
+        void whenCopied(Runnable next){
+            if(copying)copied=next;else next.run();
+        }
+        void copyEnded(){
+            copying=false;
+            Runnable next=copied;copied=null;
+            if(next!=null)next.run();
+        }
     }
 
     private static Shot capture(Activity activity,View nav,int tab){
@@ -284,13 +293,16 @@ public final class BottomTabs {
                 Bitmap bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
                 int[] where=new int[2];nav.getLocationInWindow(where);
                 android.graphics.Rect bar=new android.graphics.Rect(where[0],where[1],where[0]+nav.getWidth(),where[1]+nav.getHeight());
+                android.os.Looper main=android.os.Looper.getMainLooper();
                 android.view.PixelCopy.request(activity.getWindow(),bitmap,result->{
-                    if(result!=android.view.PixelCopy.SUCCESS)return;
+                    if(result!=android.view.PixelCopy.SUCCESS){shot.copyEnded();return;}
                     // The bar stays where it is during the slide, so its old copy is left out.
                     Paint clear=new Paint();clear.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
                     new Canvas(bitmap).drawRect(bar,clear);
                     shot.bitmap=bitmap;
-                },new android.os.Handler(android.os.Looper.getMainLooper()));
+                    shot.copyEnded();
+                },Build.VERSION.SDK_INT>=28 ? android.os.Handler.createAsync(main):new android.os.Handler(main));
+                shot.copying=true;
             }catch(RuntimeException|OutOfMemoryError error){
                 // The recorded picture is used instead.
             }
@@ -597,17 +609,21 @@ public final class BottomTabs {
             Shot picture=beforeNav==null || !slides(before) ? null:capture(before,beforeNav,shownTab);
             int from=shownTab;
             int home=position(startNav,0);
-            if(tab==holderTab){
-                // Back to the starting screen: everything opened since is hidden, and closed once the finger lifts.
-                closeOpened(null);reveal(false);
-                checkItem(startNav,tab);
-                becomeShown(start,tab);slide(start,picture,from,tab);
-                return;
-            }
-            if(tab==home){
-                Activity main=main(start);if(main==null)return;
-                closeOpened(null);reveal(true);
-                becomeShown(main,tab);slide(main,picture,from,tab);
+            if(tab==holderTab || tab==home){
+                Activity next=tab==holderTab ? start:main(start);if(next==null)return;
+                busy=true;busyAt=SystemClock.uptimeMillis();
+                long asked=busyAt;
+                Runnable change=()->{
+                    if(done || !busy || busyAt!=asked)return;
+                    busy=false;
+                    // Back to the starting screen: everything opened since is hidden, and closed once the finger lifts.
+                    closeOpened(null);reveal(next!=start);
+                    if(next==start)checkItem(startNav,tab);
+                    becomeShown(next,tab);slide(next,picture,from,tab);
+                    if(want>=0 && want!=shownTab)show(want);
+                    else if(released)finish();
+                };
+                if(picture==null)change.run();else picture.whenCopied(change);
                 return;
             }
             // The switch starts from the screen being looked at, whose bar shows the tab it is on.
@@ -726,7 +742,7 @@ public final class BottomTabs {
             View nav=current==null ? null:nav(current);
             Lens lens=nav==null ? null:lens(current,nav);
             int tab=lens==null ? shownTab:lens.nearest(lens.clamp(local(nav,rawX)));
-            if(tab>=0 && tab!=shownTab){show(tab);}
+            if(tab>=0 && (busy || tab!=shownTab))show(tab);
             if(!busy)finish();
             else{
                 View decor=holder.get()==null ? null:holder.get().getWindow().getDecorView();
