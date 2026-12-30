@@ -197,8 +197,8 @@ public final class BottomTabs {
 
     /** The first tab screen is resumed before any tab is chosen, so the drag lens starts there. */
     public static void onBarReady(Activity activity){
-        if(!enabled(activity))return;
         install(activity);
+        if(!enabled(activity))return;
         attach(activity);
     }
 
