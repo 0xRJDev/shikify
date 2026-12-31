@@ -1561,6 +1561,30 @@ val shikifySearchPatch = bytecodePatch(
     }
 }
 
+private val shikifyTabThemePatch = resourcePatch {
+    execute {
+        val android="http://schemas.android.com/apk/res/android"
+        for((path,translucent) in listOf("res/values/styles.xml" to "false","res/values-v30/styles.xml" to "true")){
+            get(path).apply { if(!exists()){parentFile.mkdirs();writeText("<resources/>")} }
+            document(path).use { doc ->
+                val styles=doc.getElementsByTagName("style")
+                if((0 until styles.length).any { (styles.item(it) as org.w3c.dom.Element).getAttribute("name")=="Theme.Shikify.Tab" })return@use
+                val style=doc.createElement("style");style.setAttribute("name","Theme.Shikify.Tab");style.setAttribute("parent","@style/LightTheme")
+                val item=doc.createElement("item");item.setAttribute("name","android:windowIsTranslucent");item.textContent=translucent
+                style.appendChild(item);doc.documentElement.appendChild(style)
+            }
+        }
+        document("AndroidManifest.xml").use { doc ->
+            val screens=setOf("search.SearchGenericActivity","search.GoToGenericActivity","messages.MessagesActivity","profile.UserActivity").map { "com.rubenmayayo.reddit.ui.$it" }
+            val activities=doc.getElementsByTagName("activity")
+            val tabs=(0 until activities.length).map { activities.item(it) as org.w3c.dom.Element }.filter { it.getAttributeNS(android,"name") in screens }
+            check(tabs.size==screens.size) { "Unexpected tab screens: ${tabs.size}" }
+            check(tabs.all { it.getAttributeNS(android,"theme") in setOf("@style/LightTheme","@style/Theme.Shikify.Tab") }) { "Unexpected tab theme" }
+            for(tab in tabs)tab.setAttributeNS(android,"android:theme","@style/Theme.Shikify.Tab")
+        }
+    }
+}
+
 @Suppress("unused")
 val shikifySlidingTabsPatch = bytecodePatch(
     name = "Sliding tabs",
@@ -1568,7 +1592,7 @@ val shikifySlidingTabsPatch = bytecodePatch(
 ) {
     compatibleWith(boostCompatibility)
     category(ShikifyCategory.NAVIGATION)
-    dependsOn(boostChromeExtensionPatch)
+    dependsOn(boostChromeExtensionPatch, shikifyTabThemePatch)
     execute {
         // ij0 is DrawerActivity, verified in the original 1.14.5 APK: u1(I) leaves for a bottom bar
         // tab with a fade, P1() opens Subscriptions, and V1(I) sets up the bar.
