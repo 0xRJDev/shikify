@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-29T21:57:33",
-  "description": "Boost for Reddit:\n- Added a Native backdrop blur toggle in Shikify Settings \u2192 Glass & appearance (shown on Android 17 QPR2+ and off by default) so you can switch between the new backdrop blur and the standard RenderNode blur.\n- Reduced the native header blur from 4 stacked full-resolution passes to 1 pass to avoid heavy GPU load.\n\nImport the `.mpp` into Morphe Manager and patch your own copy of Boost for Reddit 1.14.5 (`com.rubenmayayo.reddit`). X support is a beta: patch the classic X 12.19.1-release.0 (`com.twitter.android`) alongside Piko. No APK is included.",
-  "download_url": "https://github.com/0xRJDev/shikify/releases/download/v1.1.5-dev.6/shikify-1.1.5-dev.6.mpp",
+  "created_at": "2026-12-31T17:22:16",
+  "description": "Boost for Reddit:\n- Switched dragging across bottom bar tabs from Android's drag-and-drop to plain touch with see-through tab launches, fixing lag while videos play and eliminating black flashes when dragging to or from Home. Thanks to @hxreborn.\n- Added a Change screen while dragging setting in Shikify Settings \u2192 Glass & appearance (on by default); when off, the tab opens on release. Thanks to @hxreborn.\n- Fixed Search, Inbox, and Profile lists redoing their layout nonstop alongside Patcheddit by using an ItemDecoration for bottom clearance. Thanks to @hxreborn.\n- Fixed Home repeatedly requesting layouts while idle by guarding `setClipToPadding(false)` and `setClipChildren(false)` in `HeaderGradient`.\n\nImport the `.mpp` into Morphe Manager and patch your own copy of Boost for Reddit 1.14.5 (`com.rubenmayayo.reddit`). X support is a beta: patch the classic X 12.19.1-release.0 (`com.twitter.android`) alongside Piko. No APK is included.",
+  "download_url": "https://github.com/0xRJDev/shikify/releases/download/v1.1.5-dev.7/shikify-1.1.5-dev.7.mpp",
   "signature_download_url": "",
-  "version": "1.1.5-dev.6"
+  "version": "1.1.5-dev.7"
 }

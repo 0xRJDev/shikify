@@ -1,3 +1,11 @@
+# Version 1.1.5-dev.7
+
+Boost for Reddit:
+- Switched dragging across bottom bar tabs from Android's drag-and-drop to plain touch with see-through tab launches, fixing lag while videos play and eliminating black flashes when dragging to or from Home. Thanks to @hxreborn.
+- Added a Change screen while dragging setting in Shikify Settings → Glass & appearance (on by default); when off, the tab opens on release. Thanks to @hxreborn.
+- Fixed Search, Inbox, and Profile lists redoing their layout nonstop alongside Patcheddit by using an ItemDecoration for bottom clearance. Thanks to @hxreborn.
+- Fixed Home repeatedly requesting layouts while idle by guarding `setClipToPadding(false)` and `setClipChildren(false)` in `HeaderGradient`.
+
 # Version 1.1.5-dev.6
 
 Boost for Reddit:

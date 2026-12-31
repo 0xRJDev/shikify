@@ -374,15 +374,15 @@ final class HeaderGradient {
                         list.setPadding(list.getPaddingLeft(),top,list.getPaddingRight(),list.getPaddingBottom());
                         if(atStart)list.scrollBy(0,-shift);
                     }
-                    list.setClipToPadding(false);
+                    if(list.getClipToPadding())list.setClipToPadding(false);
                 }
                 lists.clear();
                 for(View ancestor=content;ancestor!=null;ancestor=ancestor.getParent() instanceof View ? (View)ancestor.getParent():null){
                     if(ancestor instanceof ViewGroup){
                         ViewGroup group=(ViewGroup)ancestor;
                         if(!clips.containsKey(group))clips.put(group,new boolean[]{group.getClipChildren(),group.getClipToPadding()});
-                        group.setClipChildren(false);
-                        group.setClipToPadding(false);
+                        if(group.getClipChildren())group.setClipChildren(false);
+                        if(group.getClipToPadding())group.setClipToPadding(false);
                     }
                     if(ancestor==decor)break;
                 }
